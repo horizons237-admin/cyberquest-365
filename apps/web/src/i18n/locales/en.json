@@ -1,0 +1,161 @@
+{
+  "app": {
+    "name": "CyberQuest 365",
+    "baseline": "One lab a day. 365 quests to master cyber, AI and DevSecOps.",
+    "questsCompleted": "{{done}} quests completed out of 365",
+    "community": "The Questers"
+  },
+  "nav": {
+    "calendar": "Calendar",
+    "leaderboard": "Leaderboard",
+    "login": "Log in",
+    "register": "Sign up",
+    "logout": "Log out",
+    "main": "Main navigation",
+    "language": "Language",
+    "profile": "Profile",
+    "terms": "Terms of use",
+    "privacy": "Privacy",
+    "rules": "Rules"
+  },
+  "auth": {
+    "email": "Email",
+    "pseudo": "Username",
+    "password": "Password",
+    "loginTitle": "Quester login",
+    "registerTitle": "Join The Questers",
+    "submitLogin": "Log in",
+    "submitRegister": "Create account",
+    "noAccount": "No account yet?",
+    "hasAccount": "Already have an account?"
+  },
+  "calendar": {
+    "months": ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+    "monthsFull": ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+    "locked": "Locked",
+    "unlocked": "Available",
+    "completed": "Completed",
+    "unlocksOn": "Unlocks on {{date}}",
+    "difficulty": "Difficulty",
+    "xp": "XP",
+    "score": "Score",
+    "submit": "Submit",
+    "yourGrade": "YOUR GRADE",
+    "xpMissing": "{{xp}} XP to the next grade",
+    "flag": "Flag / solution"
+  },
+  "leaderboard": {
+    "title": "Leaderboard",
+    "monthly": "Monthly",
+    "yearly": "Yearly",
+    "allTime": "All time",
+    "rank": "Rank",
+    "pseudo": "Username",
+    "xp": "XP",
+    "labs": "Quests",
+    "grade": "Grade",
+    "variation": "Chg",
+    "you": "You",
+    "selectMonth": "Month",
+    "year": "Year"
+  },
+  "grade": {
+    "novice": "Novice",
+    "apprenti": "Apprentice Quester",
+    "hacker": "Confirmed Hacker",
+    "maitre": "Quest Master",
+    "legende": "CQ365 Legend"
+  },
+  "category": {
+    "WEB": "Web",
+    "IA_LLM": "AI / LLM",
+    "AGENTS": "Agents",
+    "CICD": "CI/CD",
+    "CLOUD": "Cloud",
+    "CRYPTO_RESEAU": "Crypto / Network",
+    "AUTRES": "Other"
+  },
+  "error": {
+    "unauthorized": "Invalid credentials or session expired.",
+    "forbidden": "Access denied.",
+    "notFound": "Resource not found.",
+    "conflict": "Data conflict.",
+    "validation": "Invalid data.",
+    "labLocked": "This quest is not unlocked yet.",
+    "alreadySubmitted": "You already submitted this quest.",
+    "rateLimited": "Too many requests. Try again later.",
+    "internal": "Server error. Please retry.",
+    "emailOrPseudoTaken": "Email or username already taken."
+  },
+  "common": {
+    "loading": "Loading…",
+    "retry": "Retry",
+    "close": "Close",
+    "save": "Save",
+    "cancel": "Cancel"
+  },
+  "profile": {
+    "title": "My profile",
+    "xp": "XP",
+    "labs": "Quests",
+    "avgScore": "Avg. score",
+    "grades": "Grades",
+    "current": "current",
+    "xpToNext": "{{xp}} XP left to reach {{grade}}",
+    "maxGrade": "Max grade reached",
+    "settings": "Settings",
+    "pseudo": "Public handle",
+    "save": "Save",
+    "certificate": "My certificate",
+    "certificateHint": "Complete more quests to unlock your yearly certificate.",
+    "certificateCta": "View my certificate"
+  },
+  "legal": {
+    "termsTitle": "Terms of use",
+    "privacyTitle": "Privacy policy",
+    "rulesTitle": "CyberQuest 365 rules",
+    "back": "Back",
+    "terms": {
+      "p1": "CyberQuest 365 is a free educational service operated by Les Questers.",
+      "p2": "Quests are educational simulations. Do not use any technique against a real system without written authorisation.",
+      "p3": "Attacking the platform, automating submissions, sharing flags or solutions, multi-accounting or rank manipulation is forbidden.",
+      "p4": "Flags and validations are personal. Copied validations from another account are rejected.",
+      "p5": "We may suspend or delete any account that breaks these rules or endangers the service.",
+      "p6": "Any vulnerability found in the platform must be reported responsibly before public disclosure."
+    },
+    "privacy": {
+      "controller": "Data controller: Les Questers — CyberQuest 365 project.",
+      "data": "Data collected: email, handle, progress (quests, scores, XP, grades), preferences (language).",
+      "purpose": "Purposes: providing the service (calendar, leaderboard, profile), security and abuse prevention.",
+      "visibility": "Your handle, XP, grade and progress may appear on the leaderboard. Your email stays private.",
+      "retention": "Data is kept while the account is active. Deleting the account erases profile and progress.",
+      "rights": "You may access, rectify or delete your data from the profile. Contact: support@cyberquest365.local."
+    },
+    "rules": {
+      "p1": "Free participation in CyberQuest 365, a 365-quest yearly calendar.",
+      "p2": "Quests unlock according to server time (UTC). Submissions are verified server-side.",
+      "p3": "Monthly, yearly and all-time rankings are based on validated XP.",
+      "p4": "Multi-accounts, flag sharing, automation or cheating lead to exclusion.",
+      "p5": "Grades (Novice → CQ365 Legend) depend only on total validated XP.",
+      "p6": "Any rewards (certificates, prizes) will be announced separately with clear conditions."
+    }
+  },
+  "certificate": {
+    "title": "CyberQuest 365 Certificate",
+    "subtitle": "Yearly progress attestation",
+    "progress": "You completed {{done}} of 365 quests.",
+    "unlockHint": "Complete at least {{min}} quests to unlock the downloadable certificate.",
+    "unlocked": "Certificate unlocked — PDF export coming soon.",
+    "specimen": "Certificate preview",
+    "awardedTo": "Awarded to",
+    "forSolving": "for progress on the CyberQuest 365 calendar — cyber, AI and DevSecOps.",
+    "labsSolved": "Quests",
+    "xp": "XP",
+    "grade": "Grade",
+    "year": "Year",
+    "back": "Back to profile",
+    "verify": "Public verification (soon)",
+    "download": "Download / Print PDF",
+    "printHint": "Choose Save as PDF in the print dialog."
+  }
+}
