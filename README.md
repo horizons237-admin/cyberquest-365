@@ -1,10 +1,14 @@
 # CyberQuest 365
 
-> **Un lab par jour. 365 quêtes pour maîtriser la cyber, l'IA et le DevSecOps.**
+> **Un lab par jour. 365 quêtes pour maîtriser la cyber, l'IA et le DevSecOps.**  
+> One lab a day. 365 quests to master cyber, AI and DevSecOps.  
+> Ein Lab pro Tag. 365 Quests für Cyber, KI und DevSecOps.
 
-Monorepo fullstack — calendrier annuel de 365 quêtes (Q001 → Q365), authentification JWT, XP, grades, leaderboard mensuel / annuel / all-time.
+Monorepo fullstack — calendrier annuel de 365 quêtes (`Q001` → `Q365`), authentification JWT, XP, grades, leaderboard mensuel / annuel / all-time.
 
-**UI multilingue** : Français · English · Deutsch
+**UI** : Français · English · Deutsch (switcher dans le header)
+
+---
 
 ## Stack
 
@@ -15,80 +19,40 @@ Monorepo fullstack — calendrier annuel de 365 quêtes (Q001 → Q365), authent
 | DB | PostgreSQL 16 + Prisma |
 | Auth | JWT access + refresh cookie httpOnly · argon2id |
 | Scheduler | node-cron (unlock 00:00 UTC · gel mensuel) |
-| DevOps | Docker Compose · Vitest + Supertest |
+| Tests | Vitest + Supertest |
+| DevOps | Docker Compose |
 
-## Démarrage rapide
+---
+
+## Démarrage local
 
 ```bash
-# 1. Cloner
 git clone https://github.com/horizons237-admin/cyberquest-365.git
 cd cyberquest-365
 
-# 2. Environnement
 cp .env.example .env
-# Éditer JWT_* secrets (openssl rand -hex 32)
+# openssl rand -hex 32  → JWT secrets
 
-# 3. Dépendances
 npm install
-
-# 4. Base de données
 docker compose up -d db
 npx prisma migrate dev
 npx prisma db seed
-
-# 5. Dev
 npm run dev
-# API → http://localhost:3000
-# Web → http://localhost:5173
+# API → http://localhost:3000 | Web → http://localhost:5173
 ```
 
-Ou tout en Docker :
+## Comptes de test
 
-```bash
-docker compose up -d
-```
+Password: `Quester123!` — AliceRoot (ADMIN), BobShell, … VictorVuln (USER).
 
-## Comptes de test (seed)
+## i18n
 
-| Pseudo | Email | Mot de passe | Rôle |
-|--------|-------|--------------|------|
-| AliceRoot | alice@questers.dev | `Quester123!` | ADMIN |
-| BobShell | bob@questers.dev | `Quester123!` | USER |
-| … | 18 autres Questers | `Quester123!` | USER |
-
-## Grades
-
-| XP | Grade |
-|----|-------|
-| 0 – 1 999 | Novice |
-| 2 000 – 7 999 | Apprenti Quester |
-| 8 000 – 19 999 | Hacker Confirmé |
-| 20 000 – 39 999 | Maître des Quêtes |
-| 40 000+ | Légende CQ365 |
+UI fully translated fr / en / de — locales in `apps/web/src/i18n/locales/`.
 
 ## Structure
 
-```
-apps/
-  api/          Express API (auth, labs, me, leaderboard, admin, crons)
-  web/          React SPA (calendrier, leaderboard, i18n fr/en/de)
-prisma/
-  schema.prisma
-  seed.ts       365 quêtes + 20 users + soumissions
-docker-compose.yml
-```
-
-## API (extraits)
-
-- `POST /api/auth/register|login|refresh|logout`
-- `GET  /api/labs?month=1` — états locked / unlocked / completed
-- `POST /api/labs/:id/submit` — score & XP serveur, anti-triche
-- `GET  /api/me` — XP total, grade, XP par catégorie
-- `GET  /api/leaderboard?scope=month|year|all`
-- `POST /api/admin/*` — labs, unlock, recompute-rankings
-
-Les erreurs exposent des `messageKey` (ex. `error.labLocked`) traduits côté front (fr / en / de).
+See repository tree: `apps/api`, `apps/web`, `prisma/`, `docker-compose.yml`.
 
 ## Licence
 
-Projet pédagogique — Les Questers.
+Les Questers — pedagogical project.
