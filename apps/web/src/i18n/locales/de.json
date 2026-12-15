@@ -1,0 +1,161 @@
+{
+  "app": {
+    "name": "CyberQuest 365",
+    "baseline": "Ein Lab pro Tag. 365 Quests für Cyber, KI und DevSecOps.",
+    "questsCompleted": "{{done}} Quests von 365 abgeschlossen",
+    "community": "Die Questers"
+  },
+  "nav": {
+    "calendar": "Kalender",
+    "leaderboard": "Rangliste",
+    "login": "Anmelden",
+    "register": "Registrieren",
+    "logout": "Abmelden",
+    "main": "Hauptnavigation",
+    "language": "Sprache",
+    "profile": "Profil",
+    "terms": "Nutzungsbedingungen",
+    "privacy": "Datenschutz",
+    "rules": "Regeln"
+  },
+  "auth": {
+    "email": "E-Mail",
+    "pseudo": "Benutzername",
+    "password": "Passwort",
+    "loginTitle": "Quester-Anmeldung",
+    "registerTitle": "Den Questers beitreten",
+    "submitLogin": "Anmelden",
+    "submitRegister": "Konto erstellen",
+    "noAccount": "Noch kein Konto?",
+    "hasAccount": "Bereits ein Konto?"
+  },
+  "calendar": {
+    "months": ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"],
+    "monthsFull": ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"],
+    "locked": "Gesperrt",
+    "unlocked": "Verfügbar",
+    "completed": "Abgeschlossen",
+    "unlocksOn": "Freischaltung am {{date}}",
+    "difficulty": "Schwierigkeit",
+    "xp": "XP",
+    "score": "Score",
+    "submit": "Absenden",
+    "yourGrade": "DEIN RANG",
+    "xpMissing": "Noch {{xp}} XP bis zum nächsten Rang",
+    "flag": "Flag / Lösung"
+  },
+  "leaderboard": {
+    "title": "Rangliste",
+    "monthly": "Monatlich",
+    "yearly": "Jährlich",
+    "allTime": "Gesamt",
+    "rank": "Rang",
+    "pseudo": "Name",
+    "xp": "XP",
+    "labs": "Quests",
+    "grade": "Stufe",
+    "variation": "Änd.",
+    "you": "Du",
+    "selectMonth": "Monat",
+    "year": "Jahr"
+  },
+  "grade": {
+    "novice": "Neuling",
+    "apprenti": "Quest-Lehrling",
+    "hacker": "Bestätigter Hacker",
+    "maitre": "Quest-Meister",
+    "legende": "CQ365-Legende"
+  },
+  "category": {
+    "WEB": "Web",
+    "IA_LLM": "KI / LLM",
+    "AGENTS": "Agenten",
+    "CICD": "CI/CD",
+    "CLOUD": "Cloud",
+    "CRYPTO_RESEAU": "Krypto / Netz",
+    "AUTRES": "Sonstiges"
+  },
+  "error": {
+    "unauthorized": "Ungültige Anmeldedaten oder Sitzung abgelaufen.",
+    "forbidden": "Zugriff verweigert.",
+    "notFound": "Ressource nicht gefunden.",
+    "conflict": "Datenkonflikt.",
+    "validation": "Ungültige Daten.",
+    "labLocked": "Diese Quest ist noch nicht freigeschaltet.",
+    "alreadySubmitted": "Du hast diese Quest bereits eingereicht.",
+    "rateLimited": "Zu viele Anfragen. Bitte später erneut versuchen.",
+    "internal": "Serverfehler. Bitte erneut versuchen.",
+    "emailOrPseudoTaken": "E-Mail oder Benutzername bereits vergeben."
+  },
+  "common": {
+    "loading": "Laden…",
+    "retry": "Erneut",
+    "close": "Schließen",
+    "save": "Speichern",
+    "cancel": "Abbrechen"
+  },
+  "profile": {
+    "title": "Mein Profil",
+    "xp": "XP",
+    "labs": "Quests",
+    "avgScore": "Ø-Score",
+    "grades": "Ränge",
+    "current": "aktuell",
+    "xpToNext": "Noch {{xp}} XP bis {{grade}}",
+    "maxGrade": "Höchster Rang erreicht",
+    "settings": "Einstellungen",
+    "pseudo": "Öffentlicher Name",
+    "save": "Speichern",
+    "certificate": "Mein Zertifikat",
+    "certificateHint": "Schließe mehr Quests ab, um dein Jahreszertifikat freizuschalten.",
+    "certificateCta": "Mein Zertifikat ansehen"
+  },
+  "legal": {
+    "termsTitle": "Nutzungsbedingungen",
+    "privacyTitle": "Datenschutzrichtlinie",
+    "rulesTitle": "CyberQuest 365 Regeln",
+    "back": "Zurück",
+    "terms": {
+      "p1": "CyberQuest 365 ist ein kostenloser Bildungsdienst von Les Questers.",
+      "p2": "Quests sind pädagogische Simulationen. Setze keine Technik gegen ein reales System ohne schriftliche Erlaubnis ein.",
+      "p3": "Angriffe auf die Plattform, Automatisierung, Teilen von Flags/Lösungen, Mehrfachkonten oder Rangmanipulation sind verboten.",
+      "p4": "Flags und Validierungen sind persönlich. Kopierte Validierungen werden abgelehnt.",
+      "p5": "Wir können Konten bei Regelverstößen oder Gefährdung des Dienstes sperren oder löschen.",
+      "p6": "Gefundene Schwachstellen der Plattform sind verantwortungsvoll zu melden, bevor sie öffentlich gemacht werden."
+    },
+    "privacy": {
+      "controller": "Verantwortlicher: Les Questers — Projekt CyberQuest 365.",
+      "data": "Erhobene Daten: E-Mail, Pseudo, Fortschritt (Quests, Scores, XP, Ränge), Einstellungen (Sprache).",
+      "purpose": "Zwecke: Bereitstellung des Dienstes (Kalender, Rangliste, Profil), Sicherheit und Missbrauchsprävention.",
+      "visibility": "Pseudo, XP, Rang und Fortschritt können in der Rangliste erscheinen. Die E-Mail bleibt privat.",
+      "retention": "Daten werden gespeichert, solange das Konto aktiv ist. Kontolöschung entfernt Profil und Fortschritt.",
+      "rights": "Du kannst deine Daten einsehen, berichtigen oder das Konto löschen. Kontakt: support@cyberquest365.local."
+    },
+    "rules": {
+      "p1": "Kostenlose Teilnahme an CyberQuest 365, Jahreskalender mit 365 Quests.",
+      "p2": "Quests werden nach Serverzeit (UTC) freigeschaltet. Einreichungen werden serverseitig geprüft.",
+      "p3": "Monats-, Jahres- und Allzeit-Ranglisten basieren auf validierter XP.",
+      "p4": "Mehrfachkonten, Flag-Sharing, Automatisierung oder Betrug führen zum Ausschluss.",
+      "p5": "Ränge (Neuling → CQ365-Legende) hängen nur von der gesamten validierten XP ab.",
+      "p6": "Etwaige Belohnungen (Zertifikate, Preise) werden gesondert mit klaren Bedingungen angekündigt."
+    }
+  },
+  "certificate": {
+    "title": "CyberQuest 365 Zertifikat",
+    "subtitle": "Jährliche Fortschrittsbescheinigung",
+    "progress": "Du hast {{done}} von 365 Quests abgeschlossen.",
+    "unlockHint": "Schließe mindestens {{min}} Quests ab, um das Zertifikat freizuschalten.",
+    "unlocked": "Zertifikat freigeschaltet — PDF-Export folgt.",
+    "specimen": "Zertifikatsvorschau",
+    "awardedTo": "Verliehen an",
+    "forSolving": "für den Fortschritt im CyberQuest 365 Kalender — Cyber, KI und DevSecOps.",
+    "labsSolved": "Quests",
+    "xp": "XP",
+    "grade": "Rang",
+    "year": "Jahr",
+    "back": "Zurück zum Profil",
+    "verify": "Öffentliche Prüfung (bald)",
+    "download": "PDF herunterladen / drucken",
+    "printHint": "Wähle im Druckdialog «Als PDF speichern»."
+  }
+}
