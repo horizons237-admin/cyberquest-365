@@ -1,0 +1,101 @@
+// CyberQuest 365 — Prisma schema
+// PostgreSQL + enums Role / Category
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum Category {
+  WEB
+  IA_LLM
+  AGENTS
+  CICD
+  CLOUD
+  CRYPTO_RESEAU
+  AUTRES
+}
+
+model User {
+  id           String         @id @default(cuid())
+  email        String         @unique
+  pseudo       String         @unique
+  passwordHash String
+  avatarUrl    String?
+  role         Role           @default(USER)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  submissions   Submission[]
+  monthlyScores MonthlyScore[]
+
+  @@index([pseudo])
+  @@map("users")
+}
+
+model Lab {
+  id          String   @id // Q001 … Q365
+  dayOfYear   Int      @unique // 1..365
+  month       Int // 1..12
+  dayOfMonth  Int // 1..31
+  title       String
+  category    Category
+  difficulty  Int // 1..5
+  xp          Int // base XP (100→500)
+  unlockAt    DateTime
+  maxScore    Int      @default(100)
+  description String?  @db.Text
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  submissions Submission[]
+
+  @@index([month])
+  @@index([unlockAt])
+  @@index([category])
+  @@map("labs")
+}
+
+model Submission {
+  id          String   @id @default(cuid())
+  userId      String
+  labId       String
+  score       Int // 0..maxScore
+  xpEarned    Int
+  submittedAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lab  Lab  @relation(fields: [labId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, labId])
+  @@index([userId])
+  @@index([labId])
+  @@index([submittedAt])
+  @@map("submissions")
+}
+
+model MonthlyScore {
+  id       String @id @default(cuid())
+  userId   String
+  year     Int
+  month    Int // 1..12
+  xp       Int    @default(0)
+  labsDone Int    @default(0)
+  rank     Int? // figé en fin de mois
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, year, month])
+  @@index([year, month, rank])
+  @@index([year, month, xp])
+  @@map("monthly_scores")
+}
