@@ -1,0 +1,53 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: #0f172a;
+  font-family: Inter, system-ui, sans-serif;
+}
+
+.badge-WEB { @apply bg-cq-web/20 text-emerald-300 border-cq-web/40; }
+.badge-IA_LLM { @apply bg-cq-ia/20 text-blue-300 border-cq-ia/40; }
+.badge-AGENTS { @apply bg-cq-agents/20 text-violet-300 border-cq-agents/40; }
+.badge-CICD { @apply bg-cq-cicd/20 text-orange-300 border-cq-cicd/40; }
+.badge-CLOUD { @apply bg-cq-cloud/20 text-cyan-300 border-cq-cloud/40; }
+.badge-CRYPTO_RESEAU { @apply bg-cq-crypto/20 text-amber-300 border-cq-crypto/40; }
+.badge-AUTRES { @apply bg-cq-autres/20 text-rose-300 border-cq-autres/40; }
+
+.skeleton {
+  @apply animate-pulse bg-slate-700/50 rounded;
+}
+
+:focus-visible {
+  outline: 2px solid #34d399;
+  outline-offset: 2px;
+}
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #cq-certificate,
+  #cq-certificate * {
+    visibility: visible;
+  }
+  #cq-certificate {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    margin: 0;
+    box-shadow: none !important;
+    border: none !important;
+  }
+  .print\\:hidden {
+    display: none !important;
+  }
+}
