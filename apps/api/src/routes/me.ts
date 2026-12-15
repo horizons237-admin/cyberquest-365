@@ -1,0 +1,93 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import { prisma } from '../config/prisma.js';
+import { requireAuth, type AuthRequest } from '../middleware/auth.js';
+import { validate } from '../middleware/validate.js';
+import { gradeFromXp, xpToNextGrade } from '../utils/grades.js';
+import { Errors } from '../utils/errors.js';
+
+const router = Router();
+
+// GET /api/me — XP total, grade, labs completed, XP by category
+router.get('/', requireAuth, async (req: AuthRequest, res, next) => {
+  try {
+    const userId = req.user!.sub;
+
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        email: true,
+        pseudo: true,
+        avatarUrl: true,
+        role: true,
+      },
+    });
+    if (!user) return next(Errors.notFound('user'));
+
+    const submissions = await prisma.submission.findMany({
+      where: { userId },
+      include: { lab: { select: { category: true, xp: true } } },
+    });
+
+    const totalXp = submissions.reduce((s, sub) => s + sub.xpEarned, 0);
+    const labsCompleted = submissions.length;
+    const grade = gradeFromXp(totalXp);
+    const xpMissing = xpToNextGrade(totalXp);
+
+    const xpByCategory: Record<string, number> = {};
+    for (const sub of submissions) {
+      const cat = sub.lab.category;
+      xpByCategory[cat] = (xpByCategory[cat] || 0) + sub.xpEarned;
+    }
+
+    res.json({
+      user,
+      stats: {
+        totalXp,
+        labsCompleted,
+        grade: {
+          id: grade.id,
+          labelKey: grade.labelKey,
+          minXp: grade.minXp,
+          maxXp: grade.maxXp,
+        },
+        xpToNextGrade: xpMissing,
+        xpByCategory,
+      },
+    });
+  } catch (e) {
+    next(e);
+  }
+});
+
+const monthlyQuery = z.object({
+  year: z.coerce.number().int().min(2020).max(2100).default(new Date().getUTCFullYear()),
+});
+
+// GET /api/me/monthly?year=2025
+router.get('/monthly', requireAuth, validate(monthlyQuery, 'query'), async (req: AuthRequest, res, next) => {
+  try {
+    const userId = req.user!.sub;
+    const { year } = req.query as z.infer<typeof monthlyQuery>;
+
+    const scores = await prisma.monthlyScore.findMany({
+      where: { userId, year },
+      orderBy: { month: 'asc' },
+    });
+
+    res.json({
+      year,
+      months: scores.map((s) => ({
+        month: s.month,
+        xp: s.xp,
+        labsDone: s.labsDone,
+        rank: s.rank,
+      })),
+    });
+  } catch (e) {
+    next(e);
+  }
+});
+
+export default router;
