@@ -22,6 +22,8 @@ export const Errors = {
   conflict: (key = 'error.conflict') => new AppError(409, 'CONFLICT', key),
   validation: (details?: unknown) =>
     new AppError(400, 'VALIDATION_ERROR', 'error.validation', details),
+  invalidFlag: () =>
+    new AppError(400, 'INVALID_FLAG', 'error.invalidFlag'),
   labLocked: () => new AppError(403, 'LAB_LOCKED', 'error.labLocked'),
   alreadySubmitted: () =>
     new AppError(409, 'ALREADY_SUBMITTED', 'error.alreadySubmitted'),

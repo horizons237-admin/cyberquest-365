@@ -33,6 +33,7 @@ export interface Lab {
   dayOfMonth: number;
   title: string;
   description?: string | null;
+  theory?: string | null;
   category: Category;
   difficulty: number;
   xp: number;
@@ -47,10 +48,10 @@ export interface Lab {
 export interface MeStats {
   totalXp: number;
   labsCompleted: number;
+  avgScore: number | null;
   grade: GradeInfo;
   xpToNextGrade: number | null;
   xpByCategory: Record<string, number>;
-  avgScore: number;
 }
 
 export interface LeaderboardEntry {
