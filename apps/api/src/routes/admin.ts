@@ -5,6 +5,7 @@ import { requireAuth, requireAdmin } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import { Errors } from '../utils/errors.js';
 import { Category } from '@prisma/client';
+import { generateLabs2027 } from '../utils/labs2027.js';
 
 const router = Router();
 
@@ -28,10 +29,7 @@ router.post('/labs', validate(createLabSchema), async (req, res, next) => {
   try {
     const data = req.body as z.infer<typeof createLabSchema>;
     const lab = await prisma.lab.create({
-      data: {
-        ...data,
-        unlockAt: new Date(data.unlockAt),
-      },
+      data: { ...data, unlockAt: new Date(data.unlockAt) },
     });
     res.status(201).json({ lab });
   } catch (e) {
@@ -44,7 +42,6 @@ router.post('/labs/:id/unlock', async (req, res, next) => {
     const id = req.params.id as string;
     const lab = await prisma.lab.findUnique({ where: { id } });
     if (!lab) return next(Errors.notFound('lab'));
-
     const updated = await prisma.lab.update({
       where: { id },
       data: { unlockAt: new Date() },
@@ -81,8 +78,55 @@ router.post('/recompute-rankings', async (req, res, next) => {
         updated++;
       }
     }
-
     res.json({ ok: true, updated });
+  } catch (e) {
+    next(e);
+  }
+});
+
+const reseedSchema = z.object({
+  previewUnlockCount: z.number().int().min(0).max(365).optional().default(0),
+  wipeProgress: z.boolean().optional().default(true),
+});
+
+/** POST /api/admin/reseed-2027 — replace all labs with 2027 curriculum */
+router.post('/reseed-2027', validate(reseedSchema), async (req, res, next) => {
+  try {
+    const { previewUnlockCount, wipeProgress } = req.body as z.infer<typeof reseedSchema>;
+
+    if (wipeProgress) {
+      await prisma.submission.deleteMany();
+      await prisma.monthlyScore.deleteMany();
+    }
+    await prisma.lab.deleteMany();
+
+    const rows = generateLabs2027({ previewUnlockCount });
+    await prisma.lab.createMany({
+      data: rows.map((r) => ({
+        id: r.id,
+        dayOfYear: r.dayOfYear,
+        month: r.month,
+        dayOfMonth: r.dayOfMonth,
+        title: r.title,
+        description: r.description,
+        category: r.category,
+        difficulty: r.difficulty,
+        xp: r.xp,
+        unlockAt: r.unlockAt,
+        maxScore: r.maxScore,
+      })),
+    });
+
+    const unlocked = rows.filter((r) => r.unlockAt <= new Date()).length;
+
+    res.json({
+      ok: true,
+      year: 2027,
+      labsCreated: rows.length,
+      previewUnlockCount,
+      currentlyUnlocked: unlocked,
+      sample: rows.slice(0, 3).map((r) => ({ id: r.id, title: r.title, unlockAt: r.unlockAt })),
+    });
   } catch (e) {
     next(e);
   }
