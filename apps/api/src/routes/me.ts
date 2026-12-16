@@ -34,6 +34,10 @@ router.get('/', requireAuth, async (req: AuthRequest, res, next) => {
     const labsCompleted = submissions.length;
     const grade = gradeFromXp(totalXp);
     const xpMissing = xpToNextGrade(totalXp);
+    const avgScore = labsCompleted
+      ? Math.round(submissions.reduce((s, sub) => s + sub.score, 0) / labsCompleted)
+      : 0;
+
 
     const xpByCategory: Record<string, number> = {};
     for (const sub of submissions) {
@@ -54,6 +58,7 @@ router.get('/', requireAuth, async (req: AuthRequest, res, next) => {
         },
         xpToNextGrade: xpMissing,
         xpByCategory,
+        avgScore,
       },
     });
   } catch (e) {
@@ -69,7 +74,7 @@ const monthlyQuery = z.object({
 router.get('/monthly', requireAuth, validate(monthlyQuery, 'query'), async (req: AuthRequest, res, next) => {
   try {
     const userId = req.user!.sub;
-    const { year } = req.query as z.infer<typeof monthlyQuery>;
+    const { year } = req.query as unknown as z.infer<typeof monthlyQuery>;
 
     const scores = await prisma.monthlyScore.findMany({
       where: { userId, year },

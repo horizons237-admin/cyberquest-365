@@ -14,7 +14,7 @@ export function validate(schema: ZodSchema, source: Source = 'body') {
         )
       );
     }
-    (req as Record<string, unknown>)[source] = result.data;
+    (req as unknown as Record<string, unknown>)[source] = result.data;
     next();
   };
 }

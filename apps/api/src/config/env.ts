@@ -15,7 +15,7 @@ const envSchema = z.object({
   COOKIE_SECURE: z
     .string()
     .transform((v) => v === 'true')
-    .default('false'),
+    .default(false),
 });
 
 const parsed = envSchema.safeParse(process.env);

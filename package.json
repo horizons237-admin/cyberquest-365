@@ -2,7 +2,7 @@
   "name": "cyberquest-365",
   "version": "1.0.0",
   "private": true,
-  "description": "CyberQuest 365 — Un lab par jour. 365 quêtes pour maîtriser la cyber, l'IA et le DevSecOps.",
+  "description": "CyberQuest 365 \u2014 Un lab par jour. 365 qu\u00eates pour ma\u00eetriser la cyber, l'IA et le DevSecOps.",
   "workspaces": [
     "apps/*"
   ],
@@ -22,17 +22,20 @@
   },
   "devDependencies": {
     "concurrently": "^9.1.0",
-    "prisma": "^6.1.0",
+    "prisma": "6.1.0",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2"
   },
   "dependencies": {
-    "@prisma/client": "^6.1.0"
+    "@prisma/client": "6.1.0"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
   },
   "engines": {
     "node": ">=20"
+  },
+  "overrides": {
+    "vitest": "4.1.11"
   }
 }

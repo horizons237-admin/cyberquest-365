@@ -16,9 +16,9 @@ const querySchema = z.object({
 
 router.get('/', optionalAuth, validate(querySchema, 'query'), async (req: AuthRequest, res, next) => {
   try {
-    const { scope, limit } = req.query as z.infer<typeof querySchema>;
-    const year = (req.query as z.infer<typeof querySchema>).year ?? new Date().getUTCFullYear();
-    const month = (req.query as z.infer<typeof querySchema>).month ?? new Date().getUTCMonth() + 1;
+    const { scope, limit } = req.query as unknown as z.infer<typeof querySchema>;
+    const year = (req.query as unknown as z.infer<typeof querySchema>).year ?? new Date().getUTCFullYear();
+    const month = (req.query as unknown as z.infer<typeof querySchema>).month ?? new Date().getUTCMonth() + 1;
     const currentUserId = req.user?.sub;
 
     if (scope === 'month') {

@@ -50,6 +50,7 @@ export interface MeStats {
   grade: GradeInfo;
   xpToNextGrade: number | null;
   xpByCategory: Record<string, number>;
+  avgScore: number;
 }
 
 export interface LeaderboardEntry {
