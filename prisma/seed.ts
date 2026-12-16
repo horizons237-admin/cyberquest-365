@@ -1,144 +1,211 @@
 /**
- * CyberQuest 365 — Prisma seed (compact)
- * 365 unique labs + 20 demo users + simulated submissions
+ * CyberQuest 365 — Seed 2027
+ * 365 quêtes planifiées + 20 users démo + soumissions
  */
 import { PrismaClient, Category, Role } from '@prisma/client';
 import argon2 from 'argon2';
+import { readFileSync, existsSync } from 'fs';
+import { join, dirname } from 'path';
+import { fileURLToPath } from 'url';
 
 const prisma = new PrismaClient();
+const YEAR = 2027;
 
-const CATEGORIES: Category[] = [
-  'WEB',
-  'IA_LLM',
-  'AGENTS',
-  'CICD',
-  'CLOUD',
-  'CRYPTO_RESEAU',
-  'AUTRES',
-];
-
-const CATEGORY_WEIGHTS = [30, 25, 15, 12, 8, 6, 4];
-
-const TITLE_STEMS: Record<Category, string[]> = {
-  WEB: [
-    'XSS',
-    'SQLi',
-    'IDOR',
-    'CSRF',
-    'SSRF',
-    'JWT none',
-    'Path traversal',
-    'Open redirect',
-    'Clickjacking',
-    'CORS misconfig',
-  ],
-  IA_LLM: [
-    'Prompt injection',
-    'Indirect injection',
-    'Filter bypass',
-    'System prompt leak',
-    'Jailbreak',
-    'Tool abuse',
-    'RAG poisoning',
-    'Output filter',
-  ],
-  AGENTS: [
-    'Agent tools',
-    'Agent memory',
-    'Multi-agent',
-    'Agent authz',
-    'Agent exfil',
-    'Agent chain',
-  ],
-  CICD: [
-    'Pipeline secrets',
-    'Supply chain',
-    'Unsafe runner',
-    'Artifact poison',
-    'OIDC trust',
-  ],
-  CLOUD: ['IMDS SSRF', 'S3 ACL', 'IAM escalate', 'K8s RBAC', 'Metadata'],
-  CRYPTO_RESEAU: ['Weak JWT', 'TLS downgrade', 'Padding oracle', 'DNS rebind'],
-  AUTRES: ['Forensics', 'OSINT', 'Reverse', 'Log analysis'],
+type LabRow = {
+  id: string;
+  dayOfYear: number;
+  month: number;
+  dayOfMonth: number;
+  title: string;
+  description: string;
+  category: Category;
+  difficulty: number;
+  xp: number;
+  unlockAt: string;
+  maxScore: number;
 };
 
-function pickCategory(dayOfYear: number): Category {
-  const total = CATEGORY_WEIGHTS.reduce((s, w) => s + w, 0);
-  let slot = (dayOfYear * 17 + 7) % total;
-  for (let i = 0; i < CATEGORIES.length; i++) {
-    if (slot < CATEGORY_WEIGHTS[i]) return CATEGORIES[i];
-    slot -= CATEGORY_WEIGHTS[i];
+function loadLabsFromJson(): LabRow[] | null {
+  try {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const p = join(here, 'data', 'labs-2027.json');
+    if (!existsSync(p)) return null;
+    return JSON.parse(readFileSync(p, 'utf8')) as LabRow[];
+  } catch {
+    return null;
   }
-  return 'WEB';
 }
 
-function difficultyForMonth(month: number): number {
-  if (month <= 3) return 1 + (month % 2);
-  if (month <= 6) return 2 + (month % 2);
-  if (month <= 9) return 3 + (month % 2);
-  return 4 + (month % 2 === 0 ? 1 : 0);
-}
-
-function xpForDay(dayOfYear: number, dayOfMonth: number): number {
-  const base = Math.round(100 + (dayOfYear / 365) * 400);
-  return base + (dayOfMonth >= 28 ? 50 : 0);
-}
-
-const DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-
-function dateFromDayOfYear(year: number, dayOfYear: number) {
-  let remaining = dayOfYear;
-  for (let m = 0; m < 12; m++) {
-    if (remaining <= DAYS_IN_MONTH[m]) {
-      return {
-        month: m + 1,
-        dayOfMonth: remaining,
-        date: new Date(Date.UTC(year, m, remaining, 0, 0, 0)),
-      };
-    }
-    remaining -= DAYS_IN_MONTH[m];
-  }
-  return {
-    month: 12,
-    dayOfMonth: 31,
-    date: new Date(Date.UTC(year, 11, 31, 0, 0, 0)),
+function generateLabs(): LabRow[] {
+  const STEMS: Record<Category, string[]> = {
+    WEB: [
+      'Méthodes HTTP oubliées', 'En-têtes de sécurité absents', 'Cookie sans HttpOnly',
+      'SameSite trop permissif', 'Secret dans localStorage', 'CORS reflété',
+      'CSRF sur action sensible', 'IDOR par identifiant prévisible', 'Mass assignment',
+      'Upload non filtré', 'Path traversal export', 'SSRF réseau interne',
+      'Open redirect post-login', 'XSS réfléchi recherche', 'XSS stocké commentaire',
+      'SSTI dans le template', 'Désérialisation non sûre', 'GraphQL introspection',
+      'Rate-limit contourné', 'Race condition solde', 'Coupon réutilisé',
+      'WebSocket sans auth', 'Clickjacking paiement', 'CSP bypass', 'JWT kid injection',
+      'JWT algorithm confusion', 'Refresh token volé', 'Reset password empoisonné',
+      'Énumération utilisateurs', 'Panel admin exposé', 'Host header injection',
+      'Cache poisoning', 'Request smuggling intro', 'File inclusion locale',
+      'XXE simple', 'DOM XSS', 'PostMessage permissif', 'OAuth redirect_uri',
+      'Session fixation', 'Privilege escalation horizontale',
+    ],
+    IA_LLM: [
+      'Prompt injection directe', 'Injection via document', 'Fuite du system prompt',
+      'Jailbreak par rôle', 'Filtre de sortie contourné', 'Exfiltration encodée',
+      'RAG empoisonné', 'Document indexé malveillant', 'Tool-calling abusif',
+      'Agent trop privilégié', 'Hallucination exploitée', 'Prompt leak multi-tours',
+      'Delimiter confusion', 'Unicode tag smuggling', 'DoS par long contexte',
+      'Data poisoning', 'Membership inference', 'Injection dans e-mail',
+      'Résumé qui fuit un secret', 'Chaîne d agents compromise', 'Prompt dans les logs',
+      'Modération contournée', 'System prompt dans erreur', 'Few-shot hostile',
+      'Instruction conflictuelle', 'Base vectorielle non isolée', 'Citation inventée',
+      'Tool JSON injection', 'Memory poison agent', 'Output as code execution',
+    ],
+    AGENTS: [
+      'Outils agent trop larges', 'Mémoire persistante non filtrée', 'Boucle d actions infinie',
+      'Délégation inter-agents', 'Secret dans le contexte', 'Plugin tiers dangereux',
+      'Échappement de sandbox', 'Policy ignorée par le plan', 'Audit trail incomplet',
+      'Accès fichier local', 'Orchestrateur sans isolation', 'Session partagée',
+      'Retry action sensible', 'Human-in-the-loop contourné', 'Quota token ignoré',
+      'Agent et shell distant', 'Inventaire outils cachés', 'Escalade via sous-agent',
+      'Prompt système modifiable', 'Timeout absent',
+    ],
+    CICD: [
+      'Secret en clair dans le workflow', 'Pipeline sur fork PR', 'Image non épinglée',
+      'Cache de build empoisonné', 'Artefact non signé', 'OIDC mal câblé',
+      'Runner auto-hébergé exposé', 'Install script non vérifié', 'Dépendance vulnérable',
+      'SBOM manquant', 'Déploiement sans review', 'Variable d env fuitée',
+      'Action tierce compromise', 'Registry sans scan', 'Rollback impossible',
+      'Tag latest en production', 'Credentials dans logs CI', 'Environnement partagé',
+      'Approbation contournée', 'Typosquat dépendance',
+    ],
+    CLOUD: [
+      'IMDS joignable depuis l app', 'Bucket objet public', 'Rôle IAM excessif',
+      'Security group ouvert', 'Clé d accès longue durée', 'AssumeRole trop large',
+      'Metadata service v1', 'Secrets hors coffre', 'Logs non chiffrés',
+      'RBAC Kubernetes permissif', 'Pod privileged', 'Token service account monté',
+      'Registry privé ouvert', 'Snapshot exposé', 'ConfigMap secret',
+      'Subnet publique par erreur', 'Load balancer sans WAF', 'Backup cross-account',
+      'Policy resource star', 'IMDSv2 non forcé',
+    ],
+    CRYPTO_RESEAU: [
+      'TLS ancien accepté', 'Certificat non fiable', 'HSTS absent',
+      'Suites faibles', 'Secret JWT court', 'Oracle de padding lab',
+      'RNG prévisible', 'Hash mot de passe obsolète', 'DNS rebinding',
+      'Trafic secret en clair', 'Pinning contourné', 'mTLS incomplet',
+      'Réutilisation de clé', 'Certificat expiré ignoré', 'Diffie-Hellman faible',
+      'HMAC mal vérifié', 'Salt absent', 'Biométrie mal stockée',
+      'VPN mal segmenté', 'Inspection TLS brisée',
+    ],
+    AUTRES: [
+      'Logs d auth suspects', 'Timeline d incident', 'Intégrité par hash',
+      'Règle de détection simple', 'OSINT domaine lab', 'Binaire léger à analyser',
+      'Chaîne de confiance', 'Politique de mots de passe', 'Campagne phishing lab',
+      'Backup non chiffré', 'Shadow IT', 'Hardening SSH',
+      'Checklist CIS simplifiée', 'Tabletop ransomware', 'Indicateurs de compromission',
+      'Réponse incident L1', 'Revue de droits lab', 'Segmentation réseau',
+      'Bastion exposé', 'Secret dans un ticket',
+    ],
   };
-}
 
-function titleFor(dayOfYear: number, category: Category): string {
-  const stems = TITLE_STEMS[category];
-  const stem = stems[(dayOfYear - 1) % stems.length];
-  const variant = Math.floor((dayOfYear - 1) / stems.length) + 1;
-  return variant > 1 ? `${stem} — variante ${variant}` : stem;
+  const MONTH: Record<number, { theme: string; cat: Category }> = {
+    1: { theme: 'Fondations Web & HTTP', cat: 'WEB' },
+    2: { theme: 'Auth, sessions & tokens', cat: 'WEB' },
+    3: { theme: 'Injections & logique métier', cat: 'WEB' },
+    4: { theme: 'IA / LLM — attaques', cat: 'IA_LLM' },
+    5: { theme: 'Agents autonomes', cat: 'AGENTS' },
+    6: { theme: 'CI/CD & supply chain', cat: 'CICD' },
+    7: { theme: 'Cloud & identité', cat: 'CLOUD' },
+    8: { theme: 'Crypto, TLS & réseau', cat: 'CRYPTO_RESEAU' },
+    9: { theme: 'Défense & forensics', cat: 'AUTRES' },
+    10: { theme: 'Red team appliqué', cat: 'WEB' },
+    11: { theme: 'Blue team & détection', cat: 'AUTRES' },
+    12: { theme: 'Synthèse expert', cat: 'AUTRES' },
+  };
+
+  const daysIn = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const cats = Object.keys(STEMS) as Category[];
+  const used = new Set<string>();
+  const labs: LabRow[] = [];
+  let doy = 0;
+
+  for (let month = 1; month <= 12; month++) {
+    const meta = MONTH[month];
+    const dim = daysIn(YEAR, month);
+    for (let dom = 1; dom <= dim; dom++) {
+      doy++;
+      const cat: Category =
+        (doy * 3 + dom) % 10 < 7 ? meta.cat : cats[(doy + month) % cats.length];
+      const bank = STEMS[cat];
+      let title = '';
+      for (let k = 0; k < bank.length * 3; k++) {
+        let candidate = bank[(doy - 1 + k) % bank.length];
+        if (k >= bank.length)
+          candidate = `${candidate} — jour ${String(dom).padStart(2, '0')}/${String(month).padStart(2, '0')}`;
+        if (!used.has(candidate)) {
+          title = candidate;
+          break;
+        }
+      }
+      if (!title) title = `${bank[0]} — Q${String(doy).padStart(3, '0')}`;
+      used.add(title);
+
+      let difficulty = 1 + Math.floor((month - 1) / 3);
+      if (dom >= 25) difficulty++;
+      if (month >= 10) difficulty++;
+      difficulty = Math.max(1, Math.min(5, difficulty));
+
+      const xp = 100 + Math.floor((doy * 400) / 365) + difficulty * 20 + (dom >= 28 ? 50 : 0);
+      const unlockAt = new Date(Date.UTC(YEAR, month - 1, dom, 0, 0, 0)).toISOString();
+
+      labs.push({
+        id: `Q${String(doy).padStart(3, '0')}`,
+        dayOfYear: doy,
+        month,
+        dayOfMonth: dom,
+        title,
+        description: `${meta.theme}. Scénario contrôlé pour apprendre « ${title} ». Exploitation uniquement dans le lab.`,
+        category: cat,
+        difficulty,
+        xp,
+        unlockAt,
+        maxScore: 100,
+      });
+    }
+  }
+  return labs;
 }
 
 async function seedLabs() {
-  const year = new Date().getUTCFullYear();
-  const labs = [];
-  for (let d = 1; d <= 365; d++) {
-    const { month, dayOfMonth, date } = dateFromDayOfYear(year, d);
-    const category = pickCategory(d);
-    const difficulty = Math.min(5, Math.max(1, difficultyForMonth(month)));
-    const xp = xpForDay(d, dayOfMonth);
-    const id = `Q${String(d).padStart(3, '0')}`;
-    labs.push({
-      id,
-      dayOfYear: d,
-      month,
-      dayOfMonth,
-      title: titleFor(d, category),
-      description: `Quête ${id} (${category}) — jour ${dayOfMonth}/${month}.`,
-      category,
-      difficulty,
-      xp,
-      unlockAt: date,
-      maxScore: 100,
-    });
-  }
+  const fromFile = loadLabsFromJson();
+  const rows = fromFile ?? generateLabs();
+  if (rows.length !== 365) throw new Error(`Expected 365 labs, got ${rows.length}`);
+
+  await prisma.submission.deleteMany();
+  await prisma.monthlyScore.deleteMany();
   await prisma.lab.deleteMany();
-  await prisma.lab.createMany({ data: labs });
-  console.log(`  ✓ ${labs.length} labs`);
-  return labs;
+
+  await prisma.lab.createMany({
+    data: rows.map((r) => ({
+      id: r.id,
+      dayOfYear: r.dayOfYear,
+      month: r.month,
+      dayOfMonth: r.dayOfMonth,
+      title: r.title,
+      description: r.description,
+      category: r.category,
+      difficulty: r.difficulty,
+      xp: r.xp,
+      unlockAt: new Date(r.unlockAt),
+      maxScore: r.maxScore ?? 100,
+    })),
+  });
+  console.log(`  ✓ ${rows.length} labs for ${YEAR} ${fromFile ? '(json)' : '(generated)'}`);
+  return rows;
 }
 
 const DEMO_USERS = [
@@ -166,22 +233,20 @@ const DEMO_USERS = [
 
 async function seedUsers() {
   const passwordHash = await argon2.hash('Quester123!', { type: argon2.argon2id });
-  await prisma.submission.deleteMany();
-  await prisma.monthlyScore.deleteMany();
   await prisma.user.deleteMany();
-
   const users = [];
   for (const u of DEMO_USERS) {
-    const user = await prisma.user.create({
-      data: {
-        email: u.email,
-        pseudo: u.pseudo,
-        passwordHash,
-        role: u.role,
-        avatarUrl: `https://api.dicebear.com/9.x/identicon/svg?seed=${u.pseudo}`,
-      },
-    });
-    users.push(user);
+    users.push(
+      await prisma.user.create({
+        data: {
+          email: u.email,
+          pseudo: u.pseudo,
+          passwordHash,
+          role: u.role,
+          avatarUrl: `https://api.dicebear.com/9.x/identicon/svg?seed=${u.pseudo}`,
+        },
+      })
+    );
   }
   console.log(`  ✓ ${users.length} users (password: Quester123!)`);
   return users;
@@ -189,58 +254,48 @@ async function seedUsers() {
 
 async function seedSubmissions(
   users: { id: string }[],
-  labs: { id: string; month: number; unlockAt: Date; xp: number; maxScore: number }[]
+  labs: { id: string; month: number; unlockAt: string | Date; xp: number; maxScore: number }[]
 ) {
   const now = new Date();
-  const unlocked = labs.filter((l) => l.unlockAt <= now);
-  const monthlyRows: {
-    userId: string;
-    year: number;
-    month: number;
-    xp: number;
-    labsDone: number;
-  }[] = [];
+  const unlocked = labs.filter((l) => new Date(l.unlockAt) <= now);
+  const pool = unlocked.length > 0 ? unlocked : labs.slice(0, 31);
+  const monthlyRows: { userId: string; year: number; month: number; xp: number; labsDone: number }[] = [];
 
   for (let ui = 0; ui < users.length; ui++) {
     const user = users[ui];
-    const count = Math.min(unlocked.length, 5 + ui * 3 + (ui % 4));
-    const totalByMonth = new Map<string, { xp: number; labsDone: number }>();
+    const count = Math.min(pool.length, 5 + ui * 2 + (ui % 3));
+    const byMonth = new Map<string, { xp: number; labsDone: number }>();
 
     for (let i = 0; i < count; i++) {
-      const lab = unlocked[i];
+      const lab = pool[i];
       const score = 70 + ((ui * 13 + i * 7) % 31);
-      const xpEarned = Math.round((lab.xp * score) / lab.maxScore);
+      const maxScore = lab.maxScore ?? 100;
+      const xpEarned = Math.round((lab.xp * score) / maxScore);
       await prisma.submission.create({
-        data: {
-          userId: user.id,
-          labId: lab.id,
-          score,
-          xpEarned,
-        },
+        data: { userId: user.id, labId: lab.id, score, xpEarned },
       });
-      const year = lab.unlockAt.getUTCFullYear();
+      const unlock = new Date(lab.unlockAt);
+      const year = unlock.getUTCFullYear();
       const key = `${year}-${lab.month}`;
-      const cur = totalByMonth.get(key) ?? { xp: 0, labsDone: 0 };
+      const cur = byMonth.get(key) ?? { xp: 0, labsDone: 0 };
       cur.xp += xpEarned;
       cur.labsDone += 1;
-      totalByMonth.set(key, cur);
+      byMonth.set(key, cur);
     }
 
-    for (const [key, v] of totalByMonth) {
-      const [yearStr, monthStr] = key.split('-');
+    for (const [key, v] of byMonth) {
+      const [ys, ms] = key.split('-');
       monthlyRows.push({
         userId: user.id,
-        year: Number(yearStr),
-        month: Number(monthStr),
+        year: Number(ys),
+        month: Number(ms),
         xp: v.xp,
         labsDone: v.labsDone,
       });
     }
   }
 
-  if (monthlyRows.length) {
-    await prisma.monthlyScore.createMany({ data: monthlyRows });
-  }
+  if (monthlyRows.length) await prisma.monthlyScore.createMany({ data: monthlyRows });
 
   const groups = await prisma.monthlyScore.groupBy({ by: ['year', 'month'] });
   for (const g of groups) {
@@ -249,21 +304,18 @@ async function seedSubmissions(
       orderBy: [{ xp: 'desc' }, { labsDone: 'desc' }],
     });
     for (let i = 0; i < rows.length; i++) {
-      await prisma.monthlyScore.update({
-        where: { id: rows[i].id },
-        data: { rank: i + 1 },
-      });
+      await prisma.monthlyScore.update({ where: { id: rows[i].id }, data: { rank: i + 1 } });
     }
   }
-  console.log(`  ✓ submissions + ${monthlyRows.length} monthly scores ranked`);
+  console.log(`  ✓ submissions + ${monthlyRows.length} monthly rows`);
 }
 
 async function main() {
-  console.log('CyberQuest 365 — seeding database…');
+  console.log(`CyberQuest 365 — seeding ${YEAR}…`);
   const labs = await seedLabs();
   const users = await seedUsers();
   await seedSubmissions(users, labs);
-  console.log('✓ Seed complete.');
+  console.log('✓ Seed 2027 complete.');
 }
 
 main()
