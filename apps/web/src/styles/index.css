@@ -51,3 +51,24 @@ body {
     display: none !important;
   }
 }
+/* Safe-area for mobile nav bars */
+@supports (padding: env(safe-area-inset-bottom)) {
+  .safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .safe-top {
+    padding-top: env(safe-area-inset-top);
+  }
+}
+
+/* Prevent horizontal overflow on small screens */
+html, body {
+  overflow-x: hidden;
+}
+
+/* Better touch targets on mobile */
+@media (pointer: coarse) {
+  button, a {
+    min-height: 36px;
+  }
+}
