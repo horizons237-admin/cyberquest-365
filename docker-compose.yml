@@ -1,14 +1,11 @@
 services:
   db:
     image: postgres:16-alpine
-    container_name: cq365-db
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-cq365}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cq365_secret}
       POSTGRES_DB: ${POSTGRES_DB:-cyberquest365}
-    ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      POSTGRES_USER: ${POSTGRES_USER:-cq365}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-UN_MOT_DE_PASSE_TRES_FORT_ICI}
     volumes:
       - cq365_pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -21,36 +18,33 @@ services:
     build:
       context: .
       dockerfile: apps/api/Dockerfile
-    container_name: cq365-api
     restart: unless-stopped
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql://cq365:UN_MOT_DE_PASSE_TRES_FORT_ICI@db:5432/cyberquest365?schema=public}
+      NODE_ENV: ${NODE_ENV:-production}
+      PORT: 3000
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
     depends_on:
       db:
         condition: service_healthy
-    environment:
-      NODE_ENV: production
-      DATABASE_URL: postgresql://${POSTGRES_USER:-cq365}:${POSTGRES_PASSWORD:-cq365_secret}@db:5432/${POSTGRES_DB:-cyberquest365}?schema=public
-      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET}
-      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
-      JWT_ACCESS_EXPIRES: ${JWT_ACCESS_EXPIRES:-15m}
-      JWT_REFRESH_EXPIRES: ${JWT_REFRESH_EXPIRES:-7d}
-      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:5173}
-      PORT: 3000
-      COOKIE_SECURE: ${COOKIE_SECURE:-false}
     ports:
-      - "${API_PORT:-3000}:3000"
+      - "3000:3000"
 
   web:
     build:
       context: .
       dockerfile: apps/web/Dockerfile
-    container_name: cq365-web
     restart: unless-stopped
+    environment:
+      VITE_API_URL: ${VITE_API_URL:-/api}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./certs:/etc/nginx/certs:ro
     depends_on:
       - api
-    environment:
-      VITE_API_URL: ${VITE_API_URL:-http://localhost:3000}
-    ports:
-      - "${WEB_PORT:-5173}:80"
 
 volumes:
   cq365_pgdata:
