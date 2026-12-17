@@ -40,7 +40,11 @@ async function refreshAccessToken(): Promise<string | null> {
   return refreshPromise;
 }
 
-async function request<T>(path: string, options: RequestInit = {}, retry = true): Promise<T> {
+async function request<T>(
+  path: string,
+  options: RequestInit = {},
+  retry = true
+): Promise<T> {
   const headers: Record<string, string> = {
     ...(options.headers as Record<string, string>),
   };
@@ -110,6 +114,13 @@ export async function fetchMe() {
   return request<{ user: User; stats: MeStats }>('/api/me');
 }
 
+export async function updateProfile(data: { pseudo?: string; avatarUrl?: string | null }) {
+  return request<{ user: User }>('/api/me', {
+    method: 'PATCH',
+    body: JSON.stringify(data),
+  });
+}
+
 export async function fetchLabs(month?: number) {
   const q = month ? `?month=${month}` : '';
   return request<{ labs: Lab[] }>(`/api/labs${q}`);
@@ -120,7 +131,7 @@ export async function fetchLab(id: string) {
 }
 
 export async function submitLab(id: string, flag?: string, claimedScore?: number) {
-  return request<{ submission: { id: string; score: number; xpEarned: number; submittedAt: string } }>(
+  return request<{ submission: { id: string; labId: string; score: number; xpEarned: number; submittedAt: string } }>(
     `/api/labs/${id}/submit`,
     {
       method: 'POST',
@@ -129,18 +140,17 @@ export async function submitLab(id: string, flag?: string, claimedScore?: number
   );
 }
 
-export async function fetchLeaderboard(params: {
-  scope: 'month' | 'year' | 'all';
+export async function fetchLeaderboard(params?: {
+  scope?: 'month' | 'year' | 'all';
   year?: number;
   month?: number;
-  limit?: number;
 }) {
   const sp = new URLSearchParams();
-  sp.set('scope', params.scope);
-  if (params.year) sp.set('year', String(params.year));
-  if (params.month) sp.set('month', String(params.month));
-  if (params.limit) sp.set('limit', String(params.limit));
-  return request<{ scope: string; year?: number; month?: number; entries: LeaderboardEntry[] }>(
-    `/api/leaderboard?${sp}`
+  if (params?.scope) sp.set('scope', params.scope);
+  if (params?.year) sp.set('year', String(params.year));
+  if (params?.month) sp.set('month', String(params.month));
+  const q = sp.toString() ? `?${sp}` : '';
+  return request<{ entries: LeaderboardEntry[]; scope: string; year?: number; month?: number }>(
+    `/api/leaderboard${q}`
   );
 }
