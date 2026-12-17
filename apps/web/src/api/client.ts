@@ -84,7 +84,6 @@ async function request<T>(
   return res.json() as Promise<T>;
 }
 
-// ---- Auth ----
 export async function register(email: string, pseudo: string, password: string) {
   const data = await request<{ accessToken: string; user: User }>('/api/auth/register', {
     method: 'POST',
@@ -111,19 +110,29 @@ export async function logout() {
   }
 }
 
-// ---- Me ----
 export async function fetchMe() {
   return request<{ user: User; stats: MeStats }>('/api/me');
 }
 
-export async function updateProfile(data: { pseudo?: string; avatarUrl?: string | null }) {
+export async function updateProfile(data: {
+  pseudo?: string;
+  certificateName?: string;
+  emailReminders?: boolean;
+  avatarUrl?: string | null;
+}) {
   return request<{ user: User }>('/api/me', {
     method: 'PATCH',
     body: JSON.stringify(data),
   });
 }
 
-// ---- Labs ----
+export async function deleteAccount(confirmPseudo: string) {
+  return request<void>('/api/me', {
+    method: 'DELETE',
+    body: JSON.stringify({ confirmPseudo }),
+  });
+}
+
 export async function fetchLabs(month?: number) {
   const q = month ? `?month=${month}` : '';
   return request<{ labs: Lab[] }>(`/api/labs${q}`);
@@ -143,7 +152,6 @@ export async function submitLab(id: string, flag?: string, claimedScore?: number
   );
 }
 
-// ---- Leaderboard ----
 export async function fetchLeaderboard(params: {
   scope: 'month' | 'year' | 'all';
   year?: number;
