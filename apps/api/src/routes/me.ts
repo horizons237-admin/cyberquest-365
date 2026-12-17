@@ -8,7 +8,6 @@ import { Errors } from '../utils/errors.js';
 
 const router = Router();
 
-// GET /api/me — XP total, grade, labs completed, XP by category
 router.get('/', requireAuth, async (req: AuthRequest, res, next) => {
   try {
     const userId = req.user!.sub;
@@ -34,10 +33,13 @@ router.get('/', requireAuth, async (req: AuthRequest, res, next) => {
     const labsCompleted = submissions.length;
     const grade = gradeFromXp(totalXp);
     const xpMissing = xpToNextGrade(totalXp);
-    const avgScore = labsCompleted
-      ? Math.round(submissions.reduce((s, sub) => s + sub.score, 0) / labsCompleted)
-      : 0;
 
+    const avgScore =
+      labsCompleted > 0
+        ? Math.round(
+            (submissions.reduce((s, sub) => s + sub.score, 0) / labsCompleted) * 10
+          ) / 10
+        : null;
 
     const xpByCategory: Record<string, number> = {};
     for (const sub of submissions) {
@@ -50,6 +52,7 @@ router.get('/', requireAuth, async (req: AuthRequest, res, next) => {
       stats: {
         totalXp,
         labsCompleted,
+        avgScore,
         grade: {
           id: grade.id,
           labelKey: grade.labelKey,
@@ -58,9 +61,59 @@ router.get('/', requireAuth, async (req: AuthRequest, res, next) => {
         },
         xpToNextGrade: xpMissing,
         xpByCategory,
-        avgScore,
       },
     });
+  } catch (e) {
+    next(e);
+  }
+});
+
+const updateBody = z.object({
+  pseudo: z
+    .string()
+    .min(3)
+    .max(20)
+    .regex(/^[a-z0-9._-]+$/i, 'pseudo_format')
+    .optional(),
+  avatarUrl: z.string().url().max(500).nullable().optional(),
+});
+
+router.patch('/', requireAuth, validate(updateBody), async (req: AuthRequest, res, next) => {
+  try {
+    const userId = req.user!.sub;
+    const body = req.body as z.infer<typeof updateBody>;
+
+    if (body.pseudo === undefined && body.avatarUrl === undefined) {
+      return next(Errors.validation({ message: 'No fields to update' }));
+    }
+
+    if (body.pseudo) {
+      const taken = await prisma.user.findFirst({
+        where: {
+          pseudo: { equals: body.pseudo, mode: 'insensitive' },
+          NOT: { id: userId },
+        },
+      });
+      if (taken) return next(Errors.conflict('error.pseudoTaken'));
+    }
+
+    const data: { pseudo?: string; avatarUrl?: string | null } = {};
+    if (body.pseudo !== undefined) data.pseudo = body.pseudo;
+    if (body.avatarUrl !== undefined) data.avatarUrl = body.avatarUrl;
+
+    const user = await prisma.user.update({
+      where: { id: userId },
+      data,
+      select: {
+        id: true,
+        email: true,
+        pseudo: true,
+        avatarUrl: true,
+        role: true,
+      },
+    });
+
+    res.json({ user });
   } catch (e) {
     next(e);
   }
@@ -70,11 +123,10 @@ const monthlyQuery = z.object({
   year: z.coerce.number().int().min(2020).max(2100).default(new Date().getUTCFullYear()),
 });
 
-// GET /api/me/monthly?year=2025
 router.get('/monthly', requireAuth, validate(monthlyQuery, 'query'), async (req: AuthRequest, res, next) => {
   try {
     const userId = req.user!.sub;
-    const { year } = req.query as unknown as z.infer<typeof monthlyQuery>;
+    const { year } = req.query as z.infer<typeof monthlyQuery>;
 
     const scores = await prisma.monthlyScore.findMany({
       where: { userId, year },
