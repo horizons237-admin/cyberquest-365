@@ -126,7 +126,7 @@ const monthlyQuery = z.object({
 router.get('/monthly', requireAuth, validate(monthlyQuery, 'query'), async (req: AuthRequest, res, next) => {
   try {
     const userId = req.user!.sub;
-    const { year } = req.query as z.infer<typeof monthlyQuery>;
+    const { year } = monthlyQuery.parse(req.query);
 
     const scores = await prisma.monthlyScore.findMany({
       where: { userId, year },
