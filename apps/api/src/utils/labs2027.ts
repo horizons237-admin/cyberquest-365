@@ -1,6 +1,7 @@
 /**
  * CyberQuest 365 — generate 365 labs for year 2027 (curriculum)
  */
+import { createHash } from 'crypto';
 import type { Category } from '@prisma/client';
 
 export type LabSeedRow = {
@@ -15,99 +16,140 @@ export type LabSeedRow = {
   xp: number;
   unlockAt: Date;
   maxScore: number;
+  theory: string;
+  flagHash: string;
 };
 
 const YEAR = 2027;
 
 const STEMS: Record<Category, string[]> = {
   WEB: [
-    'Méthodes HTTP oubliées', 'En-têtes de sécurité absents', 'Cookie sans HttpOnly',
-    'SameSite trop permissif', 'Secret dans localStorage', 'CORS reflété',
-    'CSRF sur action sensible', 'IDOR par identifiant prévisible', 'Mass assignment',
-    'Upload non filtré', 'Path traversal export', 'SSRF réseau interne',
-    'Open redirect post-login', 'XSS réfléchi recherche', 'XSS stocké commentaire',
-    'SSTI dans le template', 'Désérialisation non sûre', 'GraphQL introspection',
-    'Rate-limit contourné', 'Race condition solde', 'Coupon réutilisé',
+    'Methodes HTTP oubliees', 'En-tetes de securite absents', 'Cookie sans HttpOnly',
+    'SameSite trop permissif', 'Secret dans localStorage', 'CORS reflete',
+    'CSRF sur action sensible', 'IDOR par identifiant previsible', 'Mass assignment',
+    'Upload non filtre', 'Path traversal export', 'SSRF reseau interne',
+    'Open redirect post-login', 'XSS reflechi recherche', 'XSS stocke commentaire',
+    'SSTI dans le template', 'Deserialisation non sure', 'GraphQL introspection',
+    'Rate-limit contourne', 'Race condition solde', 'Coupon reutilise',
     'WebSocket sans auth', 'Clickjacking paiement', 'CSP bypass', 'JWT kid injection',
-    'JWT algorithm confusion', 'Refresh token volé', 'Reset password empoisonné',
-    'Énumération utilisateurs', 'Panel admin exposé', 'Host header injection',
+    'JWT algorithm confusion', 'Refresh token vole', 'Reset password empoisonne',
+    'Enumeration utilisateurs', 'Panel admin expose', 'Host header injection',
     'Cache poisoning', 'Request smuggling intro', 'File inclusion locale',
     'XXE simple', 'DOM XSS', 'PostMessage permissif', 'OAuth redirect_uri',
     'Session fixation', 'Privilege escalation horizontale',
   ],
   IA_LLM: [
     'Prompt injection directe', 'Injection via document', 'Fuite du system prompt',
-    'Jailbreak par rôle', 'Filtre de sortie contourné', 'Exfiltration encodée',
-    'RAG empoisonné', 'Document indexé malveillant', 'Tool-calling abusif',
-    'Agent trop privilégié', 'Hallucination exploitée', 'Prompt leak multi-tours',
+    'Jailbreak par role', 'Filtre de sortie contourne', 'Exfiltration encodee',
+    'RAG empoisonne', 'Document indexe malveillant', 'Tool-calling abusif',
+    'Agent trop privilegie', 'Hallucination exploitee', 'Prompt leak multi-tours',
     'Delimiter confusion', 'Unicode tag smuggling', 'DoS par long contexte',
     'Data poisoning', 'Membership inference', 'Injection dans e-mail',
-    'Résumé qui fuit un secret', 'Chaîne d agents compromise', 'Prompt dans les logs',
-    'Modération contournée', 'System prompt dans erreur', 'Few-shot hostile',
-    'Instruction conflictuelle', 'Base vectorielle non isolée', 'Citation inventée',
+    'Resume qui fuit un secret', 'Chaine d agents compromise', 'Prompt dans les logs',
+    'Moderation contournee', 'System prompt dans erreur', 'Few-shot hostile',
+    'Instruction conflictuelle', 'Base vectorielle non isolee', 'Citation inventee',
     'Tool JSON injection', 'Memory poison agent', 'Output as code execution',
   ],
   AGENTS: [
-    'Outils agent trop larges', 'Mémoire persistante non filtrée', 'Boucle d actions infinie',
-    'Délégation inter-agents', 'Secret dans le contexte', 'Plugin tiers dangereux',
-    'Échappement de sandbox', 'Policy ignorée par le plan', 'Audit trail incomplet',
-    'Accès fichier local', 'Orchestrateur sans isolation', 'Session partagée',
-    'Retry action sensible', 'Human-in-the-loop contourné', 'Quota token ignoré',
-    'Agent et shell distant', 'Inventaire outils cachés', 'Escalade via sous-agent',
-    'Prompt système modifiable', 'Timeout absent',
+    'Outils agent trop larges', 'Memoire persistante non filtree', 'Boucle d actions infinie',
+    'Delegation inter-agents', 'Secret dans le contexte', 'Plugin tiers dangereux',
+    'Echappement de sandbox', 'Policy ignoree par le plan', 'Audit trail incomplet',
+    'Acces fichier local', 'Orchestrateur sans isolation', 'Session partagee',
+    'Retry action sensible', 'Human-in-the-loop contourne', 'Quota token ignore',
+    'Agent et shell distant', 'Inventaire outils caches', 'Escalade via sous-agent',
+    'Prompt systeme modifiable', 'Timeout absent',
   ],
   CICD: [
-    'Secret en clair dans le workflow', 'Pipeline sur fork PR', 'Image non épinglée',
-    'Cache de build empoisonné', 'Artefact non signé', 'OIDC mal câblé',
-    'Runner auto-hébergé exposé', 'Install script non vérifié', 'Dépendance vulnérable',
-    'SBOM manquant', 'Déploiement sans review', 'Variable d env fuitée',
+    'Secret en clair dans le workflow', 'Pipeline sur fork PR', 'Image non epinglee',
+    'Cache de build empoisonne', 'Artefact non signe', 'OIDC mal cable',
+    'Runner auto-heberge expose', 'Install script non verifie', 'Dependance vulnerable',
+    'SBOM manquant', 'Deploiement sans review', 'Variable d env fuitee',
     'Action tierce compromise', 'Registry sans scan', 'Rollback impossible',
-    'Tag latest en production', 'Credentials dans logs CI', 'Environnement partagé',
-    'Approbation contournée', 'Typosquat dépendance',
+    'Tag latest en production', 'Credentials dans logs CI', 'Environnement partage',
+    'Approbation contournee', 'Typosquat dependance',
   ],
   CLOUD: [
-    'IMDS joignable depuis l app', 'Bucket objet public', 'Rôle IAM excessif',
-    'Security group ouvert', 'Clé d accès longue durée', 'AssumeRole trop large',
-    'Metadata service v1', 'Secrets hors coffre', 'Logs non chiffrés',
-    'RBAC Kubernetes permissif', 'Pod privileged', 'Token service account monté',
-    'Registry privé ouvert', 'Snapshot exposé', 'ConfigMap secret',
+    'IMDS joignable depuis l app', 'Bucket objet public', 'Role IAM excessif',
+    'Security group ouvert', 'Cle d acces longue duree', 'AssumeRole trop large',
+    'Metadata service v1', 'Secrets hors coffre', 'Logs non chiffres',
+    'RBAC Kubernetes permissif', 'Pod privileged', 'Token service account monte',
+    'Registry prive ouvert', 'Snapshot expose', 'ConfigMap secret',
     'Subnet publique par erreur', 'Load balancer sans WAF', 'Backup cross-account',
-    'Policy resource star', 'IMDSv2 non forcé',
+    'Policy resource star', 'IMDSv2 non force',
   ],
   CRYPTO_RESEAU: [
-    'TLS ancien accepté', 'Certificat non fiable', 'HSTS absent',
+    'TLS ancien accepte', 'Certificat non fiable', 'HSTS absent',
     'Suites faibles', 'Secret JWT court', 'Oracle de padding lab',
-    'RNG prévisible', 'Hash mot de passe obsolète', 'DNS rebinding',
-    'Trafic secret en clair', 'Pinning contourné', 'mTLS incomplet',
-    'Réutilisation de clé', 'Certificat expiré ignoré', 'Diffie-Hellman faible',
-    'HMAC mal vérifié', 'Salt absent', 'Biométrie mal stockée',
-    'VPN mal segmenté', 'Inspection TLS brisée',
+    'RNG previsible', 'Hash mot de passe obsolete', 'DNS rebinding',
+    'Trafic secret en clair', 'Pinning contourne', 'mTLS incomplet',
+    'Reutilisation de cle', 'Certificat expire ignore', 'Diffie-Hellman faible',
+    'HMAC mal verifie', 'Salt absent', 'Biometrie mal stockee',
+    'VPN mal segmente', 'Inspection TLS brisee',
   ],
   AUTRES: [
-    'Logs d auth suspects', 'Timeline d incident', 'Intégrité par hash',
-    'Règle de détection simple', 'OSINT domaine lab', 'Binaire léger à analyser',
-    'Chaîne de confiance', 'Politique de mots de passe', 'Campagne phishing lab',
-    'Backup non chiffré', 'Shadow IT', 'Hardening SSH',
-    'Checklist CIS simplifiée', 'Tabletop ransomware', 'Indicateurs de compromission',
-    'Réponse incident L1', 'Revue de droits lab', 'Segmentation réseau',
-    'Bastion exposé', 'Secret dans un ticket',
+    'Logs d auth suspects', 'Timeline d incident', 'Integrite par hash',
+    'Regle de detection simple', 'OSINT domaine lab', 'Binaire leger a analyser',
+    'Chaine de confiance', 'Politique de mots de passe', 'Campagne phishing lab',
+    'Backup non chiffre', 'Shadow IT', 'Hardening SSH',
+    'Checklist CIS simplifiee', 'Tabletop ransomware', 'Indicateurs de compromission',
+    'Reponse incident L1', 'Revue de droits lab', 'Segmentation reseau',
+    'Bastion expose', 'Secret dans un ticket',
   ],
 };
 
 const MONTH: Record<number, { theme: string; cat: Category }> = {
-  1: { theme: 'Fondations Web & HTTP', cat: 'WEB' },
-  2: { theme: 'Auth, sessions & tokens', cat: 'WEB' },
-  3: { theme: 'Injections & logique métier', cat: 'WEB' },
-  4: { theme: 'IA / LLM — attaques', cat: 'IA_LLM' },
+  1: { theme: 'Fondations Web et HTTP', cat: 'WEB' },
+  2: { theme: 'Auth, sessions et tokens', cat: 'WEB' },
+  3: { theme: 'Injections et logique metier', cat: 'WEB' },
+  4: { theme: 'IA / LLM - attaques', cat: 'IA_LLM' },
   5: { theme: 'Agents autonomes', cat: 'AGENTS' },
-  6: { theme: 'CI/CD & supply chain', cat: 'CICD' },
-  7: { theme: 'Cloud & identité', cat: 'CLOUD' },
-  8: { theme: 'Crypto, TLS & réseau', cat: 'CRYPTO_RESEAU' },
-  9: { theme: 'Défense & forensics', cat: 'AUTRES' },
-  10: { theme: 'Red team appliqué', cat: 'WEB' },
-  11: { theme: 'Blue team & détection', cat: 'AUTRES' },
-  12: { theme: 'Synthèse expert', cat: 'AUTRES' },
+  6: { theme: 'CI/CD et supply chain', cat: 'CICD' },
+  7: { theme: 'Cloud et identite', cat: 'CLOUD' },
+  8: { theme: 'Crypto, TLS et reseau', cat: 'CRYPTO_RESEAU' },
+  9: { theme: 'Defense et forensics', cat: 'AUTRES' },
+  10: { theme: 'Red team applique', cat: 'WEB' },
+  11: { theme: 'Blue team et detection', cat: 'AUTRES' },
+  12: { theme: 'Synthese expert', cat: 'AUTRES' },
 };
+
+export function canonicalFlag(labId: string): string {
+  return `CQ365{${labId.toLowerCase()}}`;
+}
+
+export function hashFlag(flag: string): string {
+  return createHash('sha256').update(flag.trim()).digest('hex');
+}
+
+function theoryFor(title: string, theme: string, category: Category, difficulty: number): string {
+  const blurb =
+    category === 'WEB'
+      ? 'Les failles applicatives web naissent souvent d une confiance excessive dans l entree utilisateur. Isoler la surface d attaque et valider cote serveur.'
+      : category === 'IA_LLM'
+        ? 'Les modeles de langage elargissent la surface : injection de prompts, fuite de consignes systeme, abus d outils.'
+        : category === 'AGENTS'
+          ? 'Un agent autonome combine planification et outils. Sans bornes strictes il peut enchainer des actions hors politique.'
+          : category === 'CICD'
+            ? 'La chaine CI/CD est un chemin privilegie vers la production. Secrets et dependances non epinglees sont des cibles classiques.'
+            : category === 'CLOUD'
+              ? 'Identite et configuration cloud : un role trop large ou un service de metadonnees accessible est souvent critique.'
+              : category === 'CRYPTO_RESEAU'
+                ? 'La crypto et le transport protegent integrite et confidentialite. Une mauvaise config TLS annule le reste.'
+                : 'Defense et investigation : collecter des indices fiables et reconstruire une timeline.';
+
+  return [
+    '## Contexte',
+    theme + '.',
+    '',
+    '## Objectif',
+    'Comprendre le scenario "' + title + '" (categorie ' + category + ', difficulte ' + difficulty + '/5) en environnement controle uniquement.',
+    '',
+    '## Theorie (apercu)',
+    blurb,
+    '',
+    '## Validation',
+    'Soumets le flag au format CQ365{...}. Le score est calcule cote serveur.',
+  ].join('\n');
+}
 
 export function generateLabs2027(options?: {
   previewUnlockCount?: number;
@@ -132,14 +174,14 @@ export function generateLabs2027(options?: {
       for (let k = 0; k < bank.length * 3; k++) {
         let candidate = bank[(doy - 1 + k) % bank.length];
         if (k >= bank.length) {
-          candidate = `${candidate} — jour ${String(dom).padStart(2, '0')}/${String(month).padStart(2, '0')}`;
+          candidate = candidate + ' — jour ' + String(dom).padStart(2, '0') + '/' + String(month).padStart(2, '0');
         }
         if (!used.has(candidate)) {
           title = candidate;
           break;
         }
       }
-      if (!title) title = `${bank[0]} — Q${String(doy).padStart(3, '0')}`;
+      if (!title) title = bank[0] + ' — Q' + String(doy).padStart(3, '0');
       used.add(title);
 
       let difficulty = 1 + Math.floor((month - 1) / 3);
@@ -153,18 +195,22 @@ export function generateLabs2027(options?: {
         unlockAt = new Date(now.getTime() - (preview - doy) * 86400000);
       }
 
+      const id = 'Q' + String(doy).padStart(3, '0');
+      const flag = canonicalFlag(id);
       labs.push({
-        id: `Q${String(doy).padStart(3, '0')}`,
+        id,
         dayOfYear: doy,
         month,
         dayOfMonth: dom,
         title,
-        description: `${meta.theme}. Scénario contrôlé pour apprendre « ${title} ». Exploitation uniquement dans le lab.`,
+        description: meta.theme + '. Scenario controle pour apprendre "' + title + '".',
         category: cat,
         difficulty,
         xp,
         unlockAt,
         maxScore: 100,
+        theory: theoryFor(title, meta.theme, cat, difficulty),
+        flagHash: hashFlag(flag),
       });
     }
   }
