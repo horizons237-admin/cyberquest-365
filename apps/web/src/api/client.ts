@@ -142,12 +142,12 @@ export async function fetchLab(id: string) {
   return request<{ lab: Lab }>(`/api/labs/${id}`);
 }
 
-export async function submitLab(id: string, flag?: string, claimedScore?: number) {
+export async function submitLab(id: string, flag: string) {
   return request<{ submission: { id: string; score: number; xpEarned: number; submittedAt: string } }>(
     `/api/labs/${id}/submit`,
     {
       method: 'POST',
-      body: JSON.stringify({ flag, claimedScore }),
+      body: JSON.stringify({ flag }),
     }
   );
 }

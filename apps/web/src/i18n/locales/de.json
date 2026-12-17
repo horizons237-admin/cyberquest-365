@@ -83,6 +83,8 @@
     "conflict": "Datenkonflikt.",
     "validation": "Ungültige Daten.",
     "labLocked": "Diese Quest ist noch nicht freigeschaltet.",
+    "labNotPlayable": "Diese Quest kann noch nicht eingereicht werden.",
+    "invalidFlag": "Falsche Flag. Versuch es noch einmal.",
     "alreadySubmitted": "Du hast diese Quest bereits eingereicht.",
     "rateLimited": "Zu viele Anfragen. Bitte später erneut versuchen.",
     "internal": "Serverfehler. Bitte erneut versuchen.",

@@ -15,7 +15,6 @@ export function LabModal({ lab, onClose, onSubmitted }: LabModalProps) {
   const { t } = useI18n();
   const { user, refreshMe } = useAuth();
   const [flag, setFlag] = useState('');
-  const [claimedScore, setClaimedScore] = useState(100);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -32,11 +31,11 @@ export function LabModal({ lab, onClose, onSubmitted }: LabModalProps) {
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!user) return;
+    if (!user || !flag.trim()) return;
     setError(null);
     setBusy(true);
     try {
-      const res = await api.submitLab(lab.id, flag || undefined, claimedScore);
+      const res = await api.submitLab(lab.id, flag.trim());
       await refreshMe();
       onSubmitted(lab.id, res.submission.score, res.submission.xpEarned);
       onClose();
@@ -137,24 +136,11 @@ export function LabModal({ lab, onClose, onSubmitted }: LabModalProps) {
                 </label>
                 <input
                   id="flag"
+                  required
                   value={flag}
                   onChange={(e) => setFlag(e.target.value)}
                   placeholder="CQ365{…}"
                   className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono text-sm text-slate-100"
-                />
-              </div>
-              <div>
-                <label htmlFor="score" className="mb-1 block text-sm text-slate-400">
-                  {t('calendar.score')} (0–{lab.maxScore})
-                </label>
-                <input
-                  id="score"
-                  type="number"
-                  min={0}
-                  max={lab.maxScore}
-                  value={claimedScore}
-                  onChange={(e) => setClaimedScore(Number(e.target.value))}
-                  className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100"
                 />
               </div>
               <button

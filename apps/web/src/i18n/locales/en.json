@@ -83,6 +83,8 @@
     "conflict": "Data conflict.",
     "validation": "Invalid data.",
     "labLocked": "This quest is not unlocked yet.",
+    "labNotPlayable": "This quest cannot be submitted yet.",
+    "invalidFlag": "Wrong flag. Try again.",
     "alreadySubmitted": "You already submitted this quest.",
     "rateLimited": "Too many requests. Try again later.",
     "internal": "Server error. Please retry.",

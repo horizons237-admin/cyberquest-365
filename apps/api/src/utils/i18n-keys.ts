@@ -9,6 +9,8 @@ export const I18N_KEYS = {
   'error.conflict': true,
   'error.validation': true,
   'error.labLocked': true,
+  'error.labNotPlayable': true,
+  'error.invalidFlag': true,
   'error.alreadySubmitted': true,
   'error.rateLimited': true,
   'error.internal': true,

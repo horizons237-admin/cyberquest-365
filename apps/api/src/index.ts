@@ -16,6 +16,7 @@ import { startCrons } from './cron/index.js';
 
 const app = express();
 
+app.set('trust proxy', env.TRUST_PROXY);
 app.use(helmet());
 app.use(
   cors({
@@ -62,8 +63,9 @@ app.get('/api/health', (_req, res) => {
 });
 
 app.use('/api/auth', authLimiter, authRoutes);
-app.use('/api/labs', labsRoutes);
+// Must be mounted before the labs router, which ends the request.
 app.use('/api/labs/:id/submit', submitLimiter);
+app.use('/api/labs', labsRoutes);
 app.use('/api/me', meRoutes);
 app.use('/api/leaderboard', leaderboardRoutes);
 app.use('/api/admin', adminRoutes);

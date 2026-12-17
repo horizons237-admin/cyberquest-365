@@ -25,6 +25,10 @@ services:
       PORT: 3000
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET}
       JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
+      FLAG_SECRET: ${FLAG_SECRET}
+      # Behind nginx (1 hop): needed so rate limits apply per client IP.
+      TRUST_PROXY: ${TRUST_PROXY:-1}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
     depends_on:
       db:
         condition: service_healthy

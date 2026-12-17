@@ -25,6 +25,7 @@ export const Errors = {
   invalidFlag: () =>
     new AppError(400, 'INVALID_FLAG', 'error.invalidFlag'),
   labLocked: () => new AppError(403, 'LAB_LOCKED', 'error.labLocked'),
+  labNotPlayable: () => new AppError(409, 'LAB_NOT_PLAYABLE', 'error.labNotPlayable'),
   alreadySubmitted: () =>
     new AppError(409, 'ALREADY_SUBMITTED', 'error.alreadySubmitted'),
   rateLimited: () => new AppError(429, 'RATE_LIMITED', 'error.rateLimited'),

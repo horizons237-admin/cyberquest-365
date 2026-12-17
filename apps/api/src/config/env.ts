@@ -9,6 +9,7 @@ const envSchema = z.object({
   DATABASE_URL: z.string().min(1),
   JWT_ACCESS_SECRET: z.string().min(32),
   JWT_REFRESH_SECRET: z.string().min(32),
+  FLAG_SECRET: z.string().min(32),
   JWT_ACCESS_EXPIRES: z.string().default('15m'),
   JWT_REFRESH_EXPIRES: z.string().default('7d'),
   CORS_ORIGIN: z.string().default('http://localhost:5173'),
@@ -16,6 +17,8 @@ const envSchema = z.object({
     .string()
     .transform((v) => v === 'true')
     .default(false),
+  /** Number of reverse-proxy hops to trust for client IP (nginx in docker-compose = 1). */
+  TRUST_PROXY: z.coerce.number().int().min(0).default(0),
 });
 
 const parsed = envSchema.safeParse(process.env);

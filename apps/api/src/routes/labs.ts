@@ -1,10 +1,11 @@
-import { createHash } from 'crypto';
 import { Router } from 'express';
 import { z } from 'zod';
+import { Prisma } from '@prisma/client';
 import { prisma } from '../config/prisma.js';
 import { validate } from '../middleware/validate.js';
 import { requireAuth, optionalAuth, type AuthRequest } from '../middleware/auth.js';
 import { Errors } from '../utils/errors.js';
+import { flagMatches } from '../utils/labs2027.js';
 
 const router = Router();
 
@@ -13,8 +14,7 @@ const monthQuery = z.object({
 });
 
 const submitBody = z.object({
-  flag: z.string().min(1).max(512).optional(),
-  claimedScore: z.number().int().min(0).max(100).optional(),
+  flag: z.string().trim().min(1).max(512),
 });
 
 type LabState = 'locked' | 'unlocked' | 'completed';
@@ -147,47 +147,36 @@ router.post(
       });
       if (existing) return next(Errors.alreadySubmitted());
 
-      const body = req.body as z.infer<typeof submitBody>;
+      const { flag } = req.body as z.infer<typeof submitBody>;
 
-      // Flag verification (server-side). flagHash = sha256(canonical flag)
-      if (lab.flagHash) {
-        if (!body.flag) {
-          return next(Errors.invalidFlag());
-        }
-        const submitted = createHash('sha256').update(body.flag.trim()).digest('hex');
-        if (submitted !== lab.flagHash) {
-          return next(Errors.invalidFlag());
-        }
-      }
+      if (!lab.flagHash) return next(Errors.labNotPlayable());
+      if (!flagMatches(flag, lab.flagHash)) return next(Errors.invalidFlag());
 
-      let score = lab.maxScore;
-      if (typeof body.claimedScore === 'number') {
-        score = Math.max(0, Math.min(lab.maxScore, body.claimedScore));
-      }
-      if (!lab.flagHash && !isAdmin && !body.flag) {
-        score = Math.min(score, 50);
-      }
-      if (lab.flagHash && body.flag) {
-        score =
-          typeof body.claimedScore === 'number'
-            ? Math.max(0, Math.min(lab.maxScore, body.claimedScore))
-            : lab.maxScore;
-      }
-
-      const xpEarned = Math.round((lab.xp * score) / lab.maxScore);
-
-      const submission = await prisma.submission.create({
-        data: { userId, labId, score, xpEarned },
-      });
-
+      // Score is decided server-side only; clients cannot influence it.
+      const score = lab.maxScore;
+      const xpEarned = lab.xp;
       const year = lab.unlockAt.getUTCFullYear();
       const month = lab.month;
 
-      await prisma.monthlyScore.upsert({
-        where: { userId_year_month: { userId, year, month } },
-        create: { userId, year, month, xp: xpEarned, labsDone: 1 },
-        update: { xp: { increment: xpEarned }, labsDone: { increment: 1 } },
-      });
+      let submission;
+      try {
+        submission = await prisma.$transaction(async (tx) => {
+          const created = await tx.submission.create({
+            data: { userId, labId, score, xpEarned },
+          });
+          await tx.monthlyScore.upsert({
+            where: { userId_year_month: { userId, year, month } },
+            create: { userId, year, month, xp: xpEarned, labsDone: 1 },
+            update: { xp: { increment: xpEarned }, labsDone: { increment: 1 } },
+          });
+          return created;
+        });
+      } catch (e) {
+        if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
+          return next(Errors.alreadySubmitted());
+        }
+        throw e;
+      }
 
       res.status(201).json({
         submission: {

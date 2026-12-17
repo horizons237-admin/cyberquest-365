@@ -83,6 +83,8 @@
     "conflict": "Conflit de données.",
     "validation": "Données invalides.",
     "labLocked": "Cette quête n'est pas encore débloquée.",
+    "labNotPlayable": "Cette quête ne peut pas encore être soumise.",
+    "invalidFlag": "Flag incorrect. Réessaie.",
     "alreadySubmitted": "Tu as déjà soumis cette quête.",
     "rateLimited": "Trop de requêtes. Réessaie plus tard.",
     "internal": "Erreur serveur. Réessaie.",

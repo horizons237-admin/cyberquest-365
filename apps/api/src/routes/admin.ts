@@ -5,7 +5,8 @@ import { requireAuth, requireAdmin } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import { Errors } from '../utils/errors.js';
 import { Category } from '@prisma/client';
-import { generateLabs2027 } from '../utils/labs2027.js';
+import { generateLabs2027, canonicalFlag, hashFlag } from '../utils/labs2027.js';
+import { env } from '../config/env.js';
 
 const router = Router();
 
@@ -29,9 +30,25 @@ router.post('/labs', validate(createLabSchema), async (req, res, next) => {
   try {
     const data = req.body as z.infer<typeof createLabSchema>;
     const lab = await prisma.lab.create({
-      data: { ...data, unlockAt: new Date(data.unlockAt) },
+      data: {
+        ...data,
+        unlockAt: new Date(data.unlockAt),
+        flagHash: hashFlag(canonicalFlag(data.id, env.FLAG_SECRET)),
+      },
     });
     res.status(201).json({ lab });
+  } catch (e) {
+    next(e);
+  }
+});
+
+/** GET /api/admin/labs/:id/flag — flag to embed in the lab environment. */
+router.get('/labs/:id/flag', async (req, res, next) => {
+  try {
+    const id = req.params.id as string;
+    const lab = await prisma.lab.findUnique({ where: { id }, select: { id: true } });
+    if (!lab) return next(Errors.notFound('lab'));
+    res.json({ labId: lab.id, flag: canonicalFlag(lab.id, env.FLAG_SECRET) });
   } catch (e) {
     next(e);
   }
@@ -100,7 +117,7 @@ router.post('/reseed-2027', validate(reseedSchema), async (req, res, next) => {
     }
     await prisma.lab.deleteMany();
 
-    const rows = generateLabs2027({ previewUnlockCount });
+    const rows = generateLabs2027({ previewUnlockCount, flagSecret: env.FLAG_SECRET });
     await prisma.lab.createMany({
       data: rows.map((r) => ({
         id: r.id,

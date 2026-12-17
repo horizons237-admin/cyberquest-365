@@ -7,9 +7,27 @@ import argon2 from 'argon2';
 import { readFileSync, existsSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
+import { canonicalFlag, hashFlag } from '../apps/api/src/utils/labs2027.js';
 
 const prisma = new PrismaClient();
 const YEAR = 2027;
+
+const FLAG_SECRET = process.env.FLAG_SECRET ?? '';
+const IS_PROD = process.env.NODE_ENV === 'production';
+const SEED_PASSWORD = process.env.SEED_PASSWORD ?? (IS_PROD ? '' : 'Quester123!');
+
+function assertSafeToSeed() {
+  if (FLAG_SECRET.length < 32) {
+    throw new Error('FLAG_SECRET (min 32 chars) is required to seed labs.');
+  }
+  // The seed wipes all users and progress and creates a demo ADMIN account.
+  if (IS_PROD && process.env.SEED_ALLOW_PRODUCTION !== 'true') {
+    throw new Error('Refusing to seed in production. Set SEED_ALLOW_PRODUCTION=true to override.');
+  }
+  if (SEED_PASSWORD.length < 12 && IS_PROD) {
+    throw new Error('SEED_PASSWORD (min 12 chars) is required when seeding in production.');
+  }
+}
 
 type LabRow = {
   id: string;
@@ -202,6 +220,7 @@ async function seedLabs() {
       xp: r.xp,
       unlockAt: new Date(r.unlockAt),
       maxScore: r.maxScore ?? 100,
+      flagHash: hashFlag(canonicalFlag(r.id, FLAG_SECRET)),
     })),
   });
   console.log(`  ✓ ${rows.length} labs for ${YEAR} ${fromFile ? '(json)' : '(generated)'}`);
@@ -232,7 +251,7 @@ const DEMO_USERS = [
 ];
 
 async function seedUsers() {
-  const passwordHash = await argon2.hash('Quester123!', { type: argon2.argon2id });
+  const passwordHash = await argon2.hash(SEED_PASSWORD, { type: argon2.argon2id });
   await prisma.user.deleteMany();
   const users = [];
   for (const u of DEMO_USERS) {
@@ -248,7 +267,7 @@ async function seedUsers() {
       })
     );
   }
-  console.log(`  ✓ ${users.length} users (password: Quester123!)`);
+  console.log(`  ✓ ${users.length} users${IS_PROD ? '' : ` (password: ${SEED_PASSWORD})`}`);
   return users;
 }
 
@@ -312,6 +331,7 @@ async function seedSubmissions(
 
 async function main() {
   console.log(`CyberQuest 365 — seeding ${YEAR}…`);
+  assertSafeToSeed();
   const labs = await seedLabs();
   const users = await seedUsers();
   await seedSubmissions(users, labs);

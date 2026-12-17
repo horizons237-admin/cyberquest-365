@@ -31,7 +31,7 @@ git clone https://github.com/horizons237-admin/cyberquest-365.git
 cd cyberquest-365
 
 cp .env.example .env
-# openssl rand -hex 32  → JWT secrets
+# openssl rand -hex 32  → JWT secrets + FLAG_SECRET
 
 npm install
 docker compose up -d db
@@ -43,7 +43,14 @@ npm run dev
 
 ## Comptes de test
 
-Password: `Quester123!` — AliceRoot (ADMIN), BobShell, … VictorVuln (USER).
+Password: `Quester123!` (override with `SEED_PASSWORD`) — Alice (ADMIN), Bob, … Trent (USER).
+The seed wipes all data and refuses to run with `NODE_ENV=production` unless `SEED_ALLOW_PRODUCTION=true` and `SEED_PASSWORD` are set.
+
+## Flags
+
+Each lab flag is derived server-side: `CQ365{HMAC-SHA256(FLAG_SECRET, labId)[0..32]}`. Only its SHA-256 hash is stored.
+The score is computed by the server; clients only send the flag.
+Admins get the flag to embed in a lab environment with `GET /api/admin/labs/:id/flag`.
 
 ## i18n
 

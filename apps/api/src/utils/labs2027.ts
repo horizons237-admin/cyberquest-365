@@ -1,7 +1,7 @@
 /**
  * CyberQuest 365 — generate 365 labs for year 2027 (curriculum)
  */
-import { createHash } from 'crypto';
+import { createHash, createHmac, timingSafeEqual } from 'crypto';
 import type { Category } from '@prisma/client';
 
 export type LabSeedRow = {
@@ -112,12 +112,20 @@ const MONTH: Record<number, { theme: string; cat: Category }> = {
   12: { theme: 'Synthese expert', cat: 'AUTRES' },
 };
 
-export function canonicalFlag(labId: string): string {
-  return `CQ365{${labId.toLowerCase()}}`;
+/** Flag derived from a server-side secret so it cannot be guessed from the lab id. */
+export function canonicalFlag(labId: string, secret: string): string {
+  const mac = createHmac('sha256', secret).update(`flag:${labId}`).digest('hex').slice(0, 32);
+  return `CQ365{${mac}}`;
 }
 
 export function hashFlag(flag: string): string {
   return createHash('sha256').update(flag.trim()).digest('hex');
+}
+
+export function flagMatches(submitted: string, flagHash: string): boolean {
+  const a = Buffer.from(hashFlag(submitted), 'hex');
+  const b = Buffer.from(flagHash, 'hex');
+  return a.length === b.length && timingSafeEqual(a, b);
 }
 
 function theoryFor(title: string, theme: string, category: Category, difficulty: number): string {
@@ -151,7 +159,8 @@ function theoryFor(title: string, theme: string, category: Category, difficulty:
   ].join('\n');
 }
 
-export function generateLabs2027(options?: {
+export function generateLabs2027(options: {
+  flagSecret: string;
   previewUnlockCount?: number;
 }): LabSeedRow[] {
   const daysIn = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).getUTCDate();
@@ -159,7 +168,7 @@ export function generateLabs2027(options?: {
   const used = new Set<string>();
   const labs: LabSeedRow[] = [];
   let doy = 0;
-  const preview = options?.previewUnlockCount ?? 0;
+  const preview = options.previewUnlockCount ?? 0;
   const now = new Date();
 
   for (let month = 1; month <= 12; month++) {
@@ -196,7 +205,7 @@ export function generateLabs2027(options?: {
       }
 
       const id = 'Q' + String(doy).padStart(3, '0');
-      const flag = canonicalFlag(id);
+      const flag = canonicalFlag(id, options.flagSecret);
       labs.push({
         id,
         dayOfYear: doy,
