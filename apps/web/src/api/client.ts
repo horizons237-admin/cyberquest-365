@@ -84,6 +84,7 @@ async function request<T>(
   return res.json() as Promise<T>;
 }
 
+// ---- Auth ----
 export async function register(email: string, pseudo: string, password: string) {
   const data = await request<{ accessToken: string; user: User }>('/api/auth/register', {
     method: 'POST',
@@ -110,6 +111,7 @@ export async function logout() {
   }
 }
 
+// ---- Me ----
 export async function fetchMe() {
   return request<{ user: User; stats: MeStats }>('/api/me');
 }
@@ -121,6 +123,7 @@ export async function updateProfile(data: { pseudo?: string; avatarUrl?: string 
   });
 }
 
+// ---- Labs ----
 export async function fetchLabs(month?: number) {
   const q = month ? `?month=${month}` : '';
   return request<{ labs: Lab[] }>(`/api/labs${q}`);
@@ -131,7 +134,7 @@ export async function fetchLab(id: string) {
 }
 
 export async function submitLab(id: string, flag?: string, claimedScore?: number) {
-  return request<{ submission: { id: string; labId: string; score: number; xpEarned: number; submittedAt: string } }>(
+  return request<{ submission: { id: string; score: number; xpEarned: number; submittedAt: string } }>(
     `/api/labs/${id}/submit`,
     {
       method: 'POST',
@@ -140,17 +143,22 @@ export async function submitLab(id: string, flag?: string, claimedScore?: number
   );
 }
 
-export async function fetchLeaderboard(params?: {
-  scope?: 'month' | 'year' | 'all';
+// ---- Leaderboard ----
+export async function fetchLeaderboard(params: {
+  scope: 'month' | 'year' | 'all';
   year?: number;
   month?: number;
+  limit?: number;
 }) {
   const sp = new URLSearchParams();
-  if (params?.scope) sp.set('scope', params.scope);
-  if (params?.year) sp.set('year', String(params.year));
-  if (params?.month) sp.set('month', String(params.month));
-  const q = sp.toString() ? `?${sp}` : '';
-  return request<{ entries: LeaderboardEntry[]; scope: string; year?: number; month?: number }>(
-    `/api/leaderboard${q}`
-  );
+  sp.set('scope', params.scope);
+  if (params.year) sp.set('year', String(params.year));
+  if (params.month) sp.set('month', String(params.month));
+  if (params.limit) sp.set('limit', String(params.limit));
+  return request<{
+    scope: string;
+    year?: number;
+    month?: number;
+    entries: LeaderboardEntry[];
+  }>(`/api/leaderboard?${sp}`);
 }
