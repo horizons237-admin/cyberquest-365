@@ -113,6 +113,12 @@ export function LabModal({ lab, onClose, onSubmitted }: LabModalProps) {
             <p className="text-sm leading-relaxed text-slate-300">{lab.description}</p>
           )}
 
+          {lab.theory && (
+            <div className="rounded-xl border border-slate-700 bg-slate-900/50 px-4 py-3 text-sm leading-relaxed text-slate-300 whitespace-pre-wrap">
+              {lab.theory}
+            </div>
+          )}
+
           {isDone ? (
             <div className="rounded-xl border border-emerald-800/50 bg-emerald-950/40 px-4 py-3 text-sm text-emerald-200">
               {t('calendar.completed')} — {t('calendar.score')}: {lab.score}/{lab.maxScore} · +

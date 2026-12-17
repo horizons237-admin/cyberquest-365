@@ -89,7 +89,7 @@ const reseedSchema = z.object({
   wipeProgress: z.boolean().optional().default(true),
 });
 
-/** POST /api/admin/reseed-2027 — replace all labs with 2027 curriculum */
+/** POST /api/admin/reseed-2027 */
 router.post('/reseed-2027', validate(reseedSchema), async (req, res, next) => {
   try {
     const { previewUnlockCount, wipeProgress } = req.body as z.infer<typeof reseedSchema>;
@@ -114,6 +114,8 @@ router.post('/reseed-2027', validate(reseedSchema), async (req, res, next) => {
         xp: r.xp,
         unlockAt: r.unlockAt,
         maxScore: r.maxScore,
+        theory: r.theory,
+        flagHash: r.flagHash,
       })),
     });
 
