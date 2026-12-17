@@ -26,14 +26,16 @@ enum Category {
 }
 
 model User {
-  id           String         @id @default(cuid())
-  email        String         @unique
-  pseudo       String         @unique
-  passwordHash String
-  avatarUrl    String?
-  role         Role           @default(USER)
-  createdAt    DateTime       @default(now())
-  updatedAt    DateTime       @updatedAt
+  id               String         @id @default(cuid())
+  email            String         @unique
+  pseudo           String         @unique
+  passwordHash     String
+  avatarUrl        String?
+  certificateName  String?
+  emailReminders   Boolean        @default(false)
+  role             Role           @default(USER)
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
 
   submissions   Submission[]
   monthlyScores MonthlyScore[]
@@ -43,19 +45,19 @@ model User {
 }
 
 model Lab {
-  id          String   @id // Q001 … Q365
-  dayOfYear   Int      @unique // 1..365
-  month       Int // 1..12
-  dayOfMonth  Int // 1..31
+  id          String   @id
+  dayOfYear   Int      @unique
+  month       Int
+  dayOfMonth  Int
   title       String
   category    Category
-  difficulty  Int // 1..5
-  xp          Int // base XP (100→500)
+  difficulty  Int
+  xp          Int
   unlockAt    DateTime
   maxScore    Int      @default(100)
   description String?  @db.Text
-  theory      String?  @db.Text  // pedagogical briefing
-  flagHash    String?            // sha256 hex of canonical flag
+  theory      String?  @db.Text
+  flagHash    String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -71,7 +73,7 @@ model Submission {
   id          String   @id @default(cuid())
   userId      String
   labId       String
-  score       Int // 0..maxScore
+  score       Int
   xpEarned    Int
   submittedAt DateTime @default(now())
 
@@ -89,10 +91,10 @@ model MonthlyScore {
   id       String @id @default(cuid())
   userId   String
   year     Int
-  month    Int // 1..12
+  month    Int
   xp       Int    @default(0)
   labsDone Int    @default(0)
-  rank     Int? // figé en fin de mois
+  rank     Int?
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
