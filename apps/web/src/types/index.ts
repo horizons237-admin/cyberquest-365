@@ -16,6 +16,8 @@ export interface User {
   email: string;
   pseudo: string;
   avatarUrl: string | null;
+  certificateName?: string | null;
+  emailReminders?: boolean;
   role: 'USER' | 'ADMIN';
 }
 
