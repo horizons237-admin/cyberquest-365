@@ -1,8 +1,9 @@
 /**
  * CyberQuest 365 — generate 365 labs for year 2027 (curriculum)
  */
-import { createHash, createHmac, timingSafeEqual } from 'crypto';
+import { createHash, createHmac } from 'crypto';
 import type { Category } from '@prisma/client';
+import { scheduledChallenge } from '../challenges/registry.js';
 
 export type LabSeedRow = {
   id: string;
@@ -17,7 +18,9 @@ export type LabSeedRow = {
   unlockAt: Date;
   maxScore: number;
   theory: string;
-  flagHash: string;
+  flagHash: string | null;
+  challenge: string | null;
+  variant: number | null;
 };
 
 const YEAR = 2027;
@@ -112,20 +115,14 @@ const MONTH: Record<number, { theme: string; cat: Category }> = {
   12: { theme: 'Synthese expert', cat: 'AUTRES' },
 };
 
-/** Flag derived from a server-side secret so it cannot be guessed from the lab id. */
-export function canonicalFlag(labId: string, secret: string): string {
-  const mac = createHmac('sha256', secret).update(`flag:${labId}`).digest('hex').slice(0, 32);
+/** Unguessable per-lab flag derived from a server-only secret (FLAG_SECRET). */
+export function labFlag(labId: string, secret: string): string {
+  const mac = createHmac('sha256', secret).update(labId.toUpperCase()).digest('hex').slice(0, 32);
   return `CQ365{${mac}}`;
 }
 
 export function hashFlag(flag: string): string {
   return createHash('sha256').update(flag.trim()).digest('hex');
-}
-
-export function flagMatches(submitted: string, flagHash: string): boolean {
-  const a = Buffer.from(hashFlag(submitted), 'hex');
-  const b = Buffer.from(flagHash, 'hex');
-  return a.length === b.length && timingSafeEqual(a, b);
 }
 
 function theoryFor(title: string, theme: string, category: Category, difficulty: number): string {
@@ -159,10 +156,7 @@ function theoryFor(title: string, theme: string, category: Category, difficulty:
   ].join('\n');
 }
 
-export function generateLabs2027(options: {
-  flagSecret: string;
-  previewUnlockCount?: number;
-}): LabSeedRow[] {
+export function generateLabs2027(options: { previewUnlockCount?: number } = {}): LabSeedRow[] {
   const daysIn = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).getUTCDate();
   const cats = Object.keys(STEMS) as Category[];
   const used = new Set<string>();
@@ -205,7 +199,30 @@ export function generateLabs2027(options: {
       }
 
       const id = 'Q' + String(doy).padStart(3, '0');
-      const flag = canonicalFlag(id, options.flagSecret);
+      const scheduled = scheduledChallenge(month, dom);
+      if (scheduled) {
+        // Playable challenge: content comes from the template, flags are per player.
+        const v = scheduled.template.variants[scheduled.variant];
+        labs.push({
+          id,
+          dayOfYear: doy,
+          month,
+          dayOfMonth: dom,
+          title: v.title.en,
+          description: v.brief.en,
+          category: scheduled.template.category,
+          difficulty,
+          xp,
+          unlockAt,
+          maxScore: 100,
+          theory: scheduled.template.theory.en,
+          flagHash: null,
+          challenge: scheduled.template.id,
+          variant: scheduled.variant,
+        });
+        continue;
+      }
+      // No published challenge yet: the quest is shown as "coming soon" and cannot be submitted.
       labs.push({
         id,
         dayOfYear: doy,
@@ -219,9 +236,32 @@ export function generateLabs2027(options: {
         unlockAt,
         maxScore: 100,
         theory: theoryFor(title, meta.theme, cat, difficulty),
-        flagHash: hashFlag(flag),
+        flagHash: null,
+        challenge: null,
+        variant: null,
       });
     }
   }
   return labs;
+}
+
+/** Prisma create payload for a generated row (shared by the admin reseed and the season reset). */
+export function toLabData(r: LabSeedRow) {
+  return {
+    id: r.id,
+    dayOfYear: r.dayOfYear,
+    month: r.month,
+    dayOfMonth: r.dayOfMonth,
+    title: r.title,
+    description: r.description,
+    category: r.category,
+    difficulty: r.difficulty,
+    xp: r.xp,
+    unlockAt: r.unlockAt,
+    maxScore: r.maxScore,
+    theory: r.theory,
+    flagHash: r.flagHash,
+    challenge: r.challenge,
+    variant: r.variant,
+  };
 }
