@@ -37,4 +37,8 @@ export const Errors = {
     new AppError(409, 'ALREADY_SUBMITTED', 'error.alreadySubmitted'),
   rateLimited: () => new AppError(429, 'RATE_LIMITED', 'error.rateLimited'),
   internal: () => new AppError(500, 'INTERNAL', 'error.internal'),
+  accountDisabled: () => new AppError(403, 'ACCOUNT_DISABLED', 'error.accountDisabled'),
+  lastAdmin: () => new AppError(400, 'LAST_ADMIN', 'error.lastAdmin'),
+  selfDemotion: () => new AppError(400, 'SELF_DEMOTION', 'error.selfDemotion'),
+  confirmMismatch: () => new AppError(400, 'CONFIRM_MISMATCH', 'error.confirmMismatch'),
 };

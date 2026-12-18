@@ -1,4 +1,5 @@
 import type { Request, Response, NextFunction } from 'express';
+import { prisma } from '../config/prisma.js';
 import { verifyAccessToken, type AccessPayload } from '../utils/auth.js';
 import { Errors } from '../utils/errors.js';
 
@@ -20,10 +21,26 @@ export function requireAuth(req: AuthRequest, _res: Response, next: NextFunction
   }
 }
 
-export function requireAdmin(req: AuthRequest, _res: Response, next: NextFunction) {
+/**
+ * Admin guard. The JWT role is only a fast pre-filter: the authoritative check
+ * re-reads the user from the DB so a demoted or disabled admin loses access
+ * immediately, without waiting for the 15-minute token to expire.
+ */
+export async function requireAdmin(req: AuthRequest, res: Response, next: NextFunction) {
   if (!req.user) return next(Errors.unauthorized());
   if (req.user.role !== 'ADMIN') return next(Errors.forbidden());
-  next();
+  try {
+    const user = await prisma.user.findUnique({
+      where: { id: req.user.sub },
+      select: { role: true, disabledAt: true },
+    });
+    if (!user || user.disabledAt !== null || user.role !== 'ADMIN') {
+      return next(Errors.forbidden());
+    }
+    next();
+  } catch (e) {
+    next(e);
+  }
 }
 
 /** Optional auth — attaches user if valid token present */
