@@ -1,4 +1,4 @@
-import type { ApiError, FriendsResponse, GradeLevel, Lab, LabSubmission, TodayResponse, LeaderboardEntry, MeStats, User } from '../types';
+import type { ApiError, Certificate, FriendsResponse, GradeLevel, Lab, LabSubmission, TodayResponse, LeaderboardEntry, MeStats, User } from '../types';
 
 const API_URL = import.meta.env.VITE_API_URL || '';
 
@@ -80,6 +80,7 @@ async function request<T>(
     throw e;
   }
 
+
   if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;
 }
@@ -135,6 +136,38 @@ export async function deleteAccount(confirmPseudo: string) {
 
 export async function fetchGrades() {
   return request<{ grades: GradeLevel[] }>('/api/grades');
+}
+
+/** Issue (or return the existing) certificate for the current season year. */
+export async function issueCertificate() {
+  return request<{ certificate: Certificate }>('/api/me/certificate', { method: 'POST' });
+}
+
+/** Public certificate verification — no auth required. */
+export async function verifyCertificate(code: string) {
+  return request<{ valid: true; certificate: Certificate }>(
+    `/api/verify/${encodeURIComponent(code)}`
+  );
+}
+
+/** True when the API has Google OAuth configured (shows the login button). */
+export async function fetchGoogleEnabled() {
+  try {
+    const data = await request<{ enabled: boolean }>('/api/auth/google/enabled');
+    return data.enabled;
+  } catch {
+    return false;
+  }
+}
+
+/** Start the Google OAuth flow — full-page redirect to the consent screen. */
+export function startGoogleLogin() {
+  window.location.assign(`${API_URL}/api/auth/google`);
+}
+
+/** Complete the Google OAuth flow: store the access token from the callback URL. */
+export function completeGoogleLogin(token: string) {
+  setAccessToken(token);
 }
 
 export async function uploadAvatar(image: Blob) {

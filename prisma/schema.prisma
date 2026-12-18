@@ -29,7 +29,8 @@ model User {
   id              String   @id @default(cuid())
   email           String   @unique
   pseudo          String   @unique
-  passwordHash    String
+  /// null for OAuth (Google) accounts — they have no local password
+  passwordHash    String?
   avatarUrl       String?
   certificateName String?
   emailReminders  Boolean  @default(false)
@@ -43,9 +44,34 @@ model User {
   friendRequestsReceived Friendship[]   @relation("FriendAddressee")
   avatar                 Avatar?
   labProgress            LabProgress[]
+  certificates           Certificate[]
 
   @@index([pseudo])
   @@map("users")
+}
+
+/// Achievement certificate with a unique public verification code.
+/// One per user per season year; the code is the public authenticity proof.
+model Certificate {
+  id            String   @id @default(cuid())
+  userId        String
+  /// Season year the certificate attests (e.g. 2027)
+  year          Int
+  /// 16-char public code — the certificate number, used in /verify/:code
+  code          String   @unique
+  pseudo        String
+  certificateName String?
+  labsCompleted Int
+  totalXp       Int
+  avgScore      Float?
+  gradeId       String
+  issuedAt      DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, year])
+  @@index([code])
+  @@map("certificates")
 }
 
 /// Uploaded profile picture (served by GET /api/avatars/:userId)

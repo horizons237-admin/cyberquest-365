@@ -114,6 +114,20 @@ export interface ApiError {
   details?: unknown;
 }
 
+export interface Certificate {
+  id: string;
+  code: string;
+  year: number;
+  pseudo: string;
+  certificateName: string | null;
+  labsCompleted: number;
+  totalXp: number;
+  avgScore: number | null;
+  gradeId: GradeId;
+  issuedAt: string;
+  verifyUrl: string;
+}
+
 export interface FriendUser {
   friendshipId: string;
   id: string;

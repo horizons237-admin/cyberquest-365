@@ -1,5 +1,6 @@
 import { FormEvent, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { GoogleButton } from '../components/GoogleButton';
 import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../context/I18nContext';
 
@@ -90,6 +91,7 @@ export function RegisterPage() {
         >
           {busy ? t('common.loading') : t('auth.submitRegister')}
         </button>
+        <GoogleButton />
         <p className="text-center text-sm text-slate-400">
           {t('auth.hasAccount')}{' '}
           <Link to="/login" className="text-emerald-400 hover:underline">

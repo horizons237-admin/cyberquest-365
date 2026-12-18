@@ -24,6 +24,11 @@ const envSchema = z.object({
     .string()
     .transform((v) => v === 'true')
     .default(false),
+  /** Public origin of the web app — used to build certificate verification URLs. */
+  PUBLIC_URL: z.string().url().default('http://localhost:5173'),
+  /** Google OAuth 2.0 client credentials (empty = Google login disabled). */
+  GOOGLE_CLIENT_ID: z.string().default(''),
+  GOOGLE_CLIENT_SECRET: z.string().default(''),
 });
 
 const parsed = envSchema.safeParse(process.env);

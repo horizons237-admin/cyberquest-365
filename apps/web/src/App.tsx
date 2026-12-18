@@ -11,6 +11,8 @@ import { CertificatePage } from './pages/CertificatePage';
 import { LegalPage } from './pages/LegalPage';
 import { AddFriendPage } from './pages/AddFriendPage';
 import { QuestPage } from './pages/QuestPage';
+import { VerifyPage } from './pages/VerifyPage';
+import { GoogleCallbackPage } from './pages/GoogleCallbackPage';
 
 export default function App() {
   return (
@@ -28,6 +30,8 @@ export default function App() {
               <Route path="legal/:kind?" element={<LegalPage />} />
               <Route path="add/:pseudo" element={<AddFriendPage />} />
               <Route path="quest/:id" element={<QuestPage />} />
+              <Route path="verify/:code" element={<VerifyPage />} />
+              <Route path="auth/google" element={<GoogleCallbackPage />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Route>
           </Routes>

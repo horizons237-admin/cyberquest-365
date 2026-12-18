@@ -139,7 +139,9 @@
     "submitLogin": "Anmelden",
     "submitRegister": "Konto erstellen",
     "noAccount": "Noch kein Konto?",
-    "hasAccount": "Bereits ein Konto?"
+    "hasAccount": "Bereits ein Konto?",
+    "or": "oder",
+    "google": "Mit Google fortfahren"
   },
   "calendar": {
     "months": ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"],
@@ -215,7 +217,11 @@
     "avatarInvalid": "Bitte wähle ein PNG-, JPEG- oder WebP-Bild.",
     "payloadTooLarge": "Die Datei ist zu groß.",
     "invalidFlag": "Falsche Flag — bleib dran.",
-    "notPlayable": "Für diese Quest gibt es noch keine spielbare Challenge."
+    "notPlayable": "Für diese Quest gibt es noch keine spielbare Challenge.",
+    "certificateLocked": "Schließe noch {{remaining}} Quests ab, bevor du dein Zertifikat erhalten kannst ({{done}}/{{min}}).",
+    "googleCancelled": "Google-Anmeldung abgebrochen.",
+    "googleInvalidState": "Ungültige Google-Anmeldung — bitte erneut versuchen.",
+    "googleFailed": "Google-Anmeldung fehlgeschlagen — bitte erneut versuchen."
   },
   "common": {
     "loading": "Laden…",
@@ -288,7 +294,7 @@
     "subtitle": "Jährliche Fortschrittsbescheinigung",
     "progress": "Du hast {{done}} von 365 Quests abgeschlossen.",
     "unlockHint": "Schließe mindestens {{min}} Quests ab, um das Zertifikat freizuschalten.",
-    "unlocked": "Zertifikat freigeschaltet — PDF-Export folgt.",
+    "unlocked": "Zertifikat freigeschaltet — ausstellen, um deinen Prüfcode zu erhalten.",
     "specimen": "Zertifikatsvorschau",
     "awardedTo": "Verliehen an",
     "forSolving": "für den Fortschritt im CyberQuest 365 Kalender — Cyber, KI und DevSecOps.",
@@ -297,8 +303,22 @@
     "grade": "Rang",
     "year": "Jahr",
     "back": "Zurück zum Profil",
-    "verify": "Öffentliche Prüfung (bald)",
+    "verify": "Öffentliche Prüfung",
     "download": "PDF herunterladen / drucken",
-    "printHint": "Wähle im Druckdialog «Als PDF speichern»."
+    "printHint": "Wähle im Druckdialog «Als PDF speichern».",
+    "issue": "Mein Zertifikat ausstellen",
+    "issueHint": "Dein Prüfcode wird beim Ausstellen festgeschrieben.",
+    "code": "Prüfcode",
+    "copyVerify": "Prüflink kopieren",
+    "verifyLink": "Prüflink:"
+  },
+  "verify": {
+    "validTitle": "Echtes Zertifikat",
+    "validText": "Dieses Zertifikat wurde von CyberQuest 365 ausgestellt.",
+    "invalidTitle": "Zertifikat nicht gefunden",
+    "invalidText": "Kein Zertifikat entspricht diesem Code. Prüfe, ob er korrekt eingegeben wurde.",
+    "number": "Zertifikatnummer",
+    "issued": "Ausgestellt am",
+    "backHome": "Zurück zur Startseite"
   }
 }

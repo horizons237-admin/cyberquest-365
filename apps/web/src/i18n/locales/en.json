@@ -139,7 +139,9 @@
     "submitLogin": "Log in",
     "submitRegister": "Create account",
     "noAccount": "No account yet?",
-    "hasAccount": "Already have an account?"
+    "hasAccount": "Already have an account?",
+    "or": "or",
+    "google": "Continue with Google"
   },
   "calendar": {
     "months": ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
@@ -215,7 +217,11 @@
     "avatarInvalid": "Please choose a PNG, JPEG or WebP image.",
     "payloadTooLarge": "The file is too large.",
     "invalidFlag": "Wrong flag — keep digging.",
-    "notPlayable": "This quest has no playable challenge yet."
+    "notPlayable": "This quest has no playable challenge yet.",
+    "certificateLocked": "Complete {{remaining}} more quests before you can get your certificate ({{done}}/{{min}}).",
+    "googleCancelled": "Google sign-in was cancelled.",
+    "googleInvalidState": "Invalid Google sign-in — please try again.",
+    "googleFailed": "Google sign-in failed — please try again."
   },
   "common": {
     "loading": "Loading…",
@@ -288,7 +294,7 @@
     "subtitle": "Yearly progress attestation",
     "progress": "You completed {{done}} of 365 quests.",
     "unlockHint": "Complete at least {{min}} quests to unlock the downloadable certificate.",
-    "unlocked": "Certificate unlocked — PDF export coming soon.",
+    "unlocked": "Certificate unlocked — issue it to get your verification code.",
     "specimen": "Certificate preview",
     "awardedTo": "Awarded to",
     "forSolving": "for progress on the CyberQuest 365 calendar — cyber, AI and DevSecOps.",
@@ -297,8 +303,22 @@
     "grade": "Grade",
     "year": "Year",
     "back": "Back to profile",
-    "verify": "Public verification (soon)",
+    "verify": "Public verification",
     "download": "Download / Print PDF",
-    "printHint": "Choose Save as PDF in the print dialog."
+    "printHint": "Choose Save as PDF in the print dialog.",
+    "issue": "Issue my certificate",
+    "issueHint": "Your verification code is frozen when the certificate is issued.",
+    "code": "Verification code",
+    "copyVerify": "Copy verification link",
+    "verifyLink": "Verification link:"
+  },
+  "verify": {
+    "validTitle": "Authentic certificate",
+    "validText": "This certificate was issued by CyberQuest 365.",
+    "invalidTitle": "Certificate not found",
+    "invalidText": "No certificate matches this code. Check that it is typed correctly.",
+    "number": "Certificate number",
+    "issued": "Issued on",
+    "backHome": "Back to home"
   }
 }

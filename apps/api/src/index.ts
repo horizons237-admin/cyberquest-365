@@ -13,6 +13,7 @@ import meRoutes from './routes/me.js';
 import leaderboardRoutes from './routes/leaderboard.js';
 import adminRoutes from './routes/admin.js';
 import friendsRoutes from './routes/friends.js';
+import verifyRoutes from './routes/verify.js';
 import { meAvatarRouter, avatarsRouter } from './routes/avatars.js';
 import { startCrons } from './cron/index.js';
 import { GRADES } from './utils/grades.js';
@@ -81,6 +82,7 @@ app.use('/api/me', meRoutes);
 app.use('/api/avatars', avatarsRouter);
 app.use('/api/sandbox/:token', sandboxRoutes);
 app.use('/api/friends', friendsRoutes);
+app.use('/api/verify', verifyRoutes);
 app.use('/api/leaderboard', leaderboardRoutes);
 app.use('/api/admin', adminRoutes);
 

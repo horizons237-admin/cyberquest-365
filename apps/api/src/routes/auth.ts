@@ -11,6 +11,13 @@ import {
 } from '../utils/auth.js';
 import { Errors, isUniqueViolation } from '../utils/errors.js';
 import { env } from '../config/env.js';
+import {
+  googleAuthUrl,
+  googleEnabled,
+  googleProfileFromCode,
+  verifyGoogleState,
+  type GoogleProfile,
+} from '../utils/google.js';
 import type { AuthRequest } from '../middleware/auth.js';
 import { requireAuth } from '../middleware/auth.js';
 
@@ -100,7 +107,8 @@ router.post('/login', validate(loginSchema), async (req, res, next) => {
     const { email, password } = req.body as z.infer<typeof loginSchema>;
 
     const user = await prisma.user.findUnique({ where: { email } });
-    if (!user || !(await verifyPassword(user.passwordHash, password))) {
+    // passwordHash is null for Google accounts — they must use "Sign in with Google".
+    if (!user || !user.passwordHash || !(await verifyPassword(user.passwordHash, password))) {
       return next(Errors.unauthorized());
     }
 
@@ -126,6 +134,74 @@ router.post('/login', validate(loginSchema), async (req, res, next) => {
     next(e);
   }
 });
+
+/**
+ * Google OAuth (authorization code flow).
+ * GET /api/auth/google → 302 to Google consent (disabled → 404).
+ * GET /api/auth/google/callback?code&state → 302 to /auth/google?token=...
+ */
+/** Public flag so the web can show/hide the "Sign in with Google" button. */
+router.get('/google/enabled', (_req, res) => {
+  res.json({ enabled: googleEnabled() });
+});
+
+router.get('/google', (_req, res, next) => {
+  if (!googleEnabled()) return next(Errors.notFound('google'));
+  res.redirect(googleAuthUrl());
+});
+
+router.get('/google/callback', async (req, res, next) => {
+  try {
+    const { code, state, error } = req.query as Record<string, string | undefined>;
+    // Validate the callback before checking configuration (no config leak, consistent errors).
+    if (error) return next(Errors.badRequest('error.googleCancelled'));
+    if (!code || !state || !verifyGoogleState(state)) {
+      return next(Errors.badRequest('error.googleInvalidState'));
+    }
+    if (!googleEnabled()) return next(Errors.notFound('google'));
+
+    const profile = await googleProfileFromCode(code);
+    const user = await findOrCreateGoogleUser(profile);
+
+    const accessToken = signAccessToken({
+      sub: user.id,
+      pseudo: user.pseudo,
+      role: user.role,
+    });
+    res.redirect(`${env.PUBLIC_URL.replace(/\/$/, '')}/auth/google?token=${encodeURIComponent(accessToken)}`);
+  } catch (e) {
+    next(e);
+  }
+});
+
+/** Find the user by (verified) email, or create one from the Google profile. */
+async function findOrCreateGoogleUser(profile: GoogleProfile) {
+  const email = profile.email.toLowerCase();
+  const existing = await prisma.user.findUnique({ where: { email } });
+  if (existing) return existing;
+
+  const basePseudo =
+    (profile.name || email.split('@')[0] || 'quester')
+      .replace(/[^a-zA-Z0-9_-]/g, '')
+      .slice(0, 20) || 'quester';
+  let pseudo = basePseudo;
+  for (let i = 2; ; i++) {
+    const taken = await prisma.user.findFirst({
+      where: { pseudo: { equals: pseudo, mode: 'insensitive' } },
+    });
+    if (!taken) break;
+    pseudo = `${basePseudo.slice(0, 16)}${i}`;
+  }
+
+  return prisma.user.create({
+    data: {
+      email,
+      pseudo,
+      passwordHash: null,
+      avatarUrl: profile.picture || `https://api.dicebear.com/9.x/identicon/svg?seed=${pseudo}`,
+    },
+  });
+}
 
 router.post('/refresh', async (req, res, next) => {
   try {

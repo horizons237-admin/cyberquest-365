@@ -1,6 +1,9 @@
+import { useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
+import { issueCertificate } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../context/I18nContext';
+import type { Certificate } from '../types';
 
 const UNLOCK_MIN = 100;
 const TOTAL_LABS = 365;
@@ -9,6 +12,10 @@ export function CertificatePage() {
   const { user, stats, loading } = useAuth();
   const { t } = useI18n();
   const year = new Date().getUTCFullYear();
+  const [certificate, setCertificate] = useState<Certificate | null>(null);
+  const [issuing, setIssuing] = useState(false);
+  const [issueError, setIssueError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
 
   if (loading) {
     return <div className="skeleton mx-auto h-96 max-w-2xl" />;
@@ -24,8 +31,38 @@ export function CertificatePage() {
   const unlocked = labsDone >= UNLOCK_MIN;
   const progressPct = Math.min(100, Math.round((labsDone / TOTAL_LABS) * 100));
 
+  async function handleIssue() {
+    setIssuing(true);
+    setIssueError(null);
+    try {
+      const data = await issueCertificate();
+      setCertificate(data.certificate);
+    } catch (err) {
+      const apiError = (err as Error & { apiError?: { messageKey: string; details?: unknown } })
+        ?.apiError;
+      const details =
+        apiError?.details && typeof apiError.details === 'object'
+          ? (apiError.details as Record<string, string | number>)
+          : undefined;
+      setIssueError(apiError?.messageKey ? t(apiError.messageKey, details) : t('error.internal'));
+    } finally {
+      setIssuing(false);
+    }
+  }
+
   function handlePrint() {
     window.print();
+  }
+
+  async function handleCopy() {
+    if (!certificate) return;
+    try {
+      await navigator.clipboard.writeText(certificate.verifyUrl);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      /* clipboard unavailable */
+    }
   }
 
   return (
@@ -58,16 +95,63 @@ export function CertificatePage() {
               : t('certificate.unlockHint', { min: UNLOCK_MIN })}
           </p>
 
-          {unlocked && (
+          {unlocked && !certificate && (
             <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center">
               <button
                 type="button"
-                onClick={handlePrint}
-                className="rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-emerald-500"
+                onClick={handleIssue}
+                disabled={issuing}
+                className="rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-emerald-500 disabled:opacity-60"
               >
-                {t('certificate.download')}
+                {issuing ? t('common.loading') : t('certificate.issue')}
               </button>
-              <span className="text-xs text-slate-500">{t('certificate.printHint')}</span>
+              <span className="text-xs text-slate-500">{t('certificate.issueHint')}</span>
+            </div>
+          )}
+          {issueError && (
+            <p role="alert" className="mt-3 text-sm text-red-300">
+              {issueError}
+            </p>
+          )}
+
+          {certificate && (
+            <div className="mt-4 space-y-3">
+              <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3">
+                <p className="text-[10px] uppercase tracking-widest text-slate-400">
+                  {t('certificate.code')}
+                </p>
+                <p className="mt-1 break-all font-mono text-sm font-semibold text-emerald-300">
+                  {certificate.code}
+                </p>
+              </div>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                <button
+                  type="button"
+                  onClick={handlePrint}
+                  className="rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-emerald-500"
+                >
+                  {t('certificate.download')}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCopy}
+                  className="rounded-lg border border-slate-700 px-4 py-2.5 text-sm font-medium text-slate-200 hover:bg-slate-800"
+                >
+                  {copied ? t('friends.copied') : t('certificate.copyVerify')}
+                </button>
+                <span className="text-xs text-slate-500">{t('certificate.printHint')}</span>
+              </div>
+              <p className="break-all text-xs text-slate-500">
+                {t('certificate.verifyLink')}{' '}
+                <a
+                  href={certificate.verifyUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-emerald-400 hover:underline"
+                >
+                  {certificate.verifyUrl}
+                </a>
+              </p>
             </div>
           )}
         </section>
@@ -105,7 +189,7 @@ export function CertificatePage() {
             {t('certificate.awardedTo')}
           </p>
           <p className="mt-1 font-display text-xl font-semibold text-emerald-800">
-            {user.pseudo}
+            {user.certificateName || user.pseudo}
           </p>
           <p className="mx-auto mt-4 max-w-md text-sm leading-relaxed text-slate-600">
             {t('certificate.forSolving')}
@@ -138,9 +222,18 @@ export function CertificatePage() {
             </div>
           </div>
 
-          <p className="mt-10 text-[10px] text-slate-400 print:text-slate-500">
-            {t('certificate.verify')} · {user.pseudo} · {year}
-          </p>
+          <div className="mt-10">
+            <p className="text-[10px] uppercase tracking-widest text-slate-400">
+              {t('certificate.code')}
+            </p>
+            <p className="mt-1 break-all font-mono text-sm font-semibold text-slate-800">
+              {certificate ? certificate.code : '—'}
+            </p>
+            <p className="mt-3 break-all text-[10px] text-slate-400 print:text-slate-500">
+              {t('certificate.verify')}
+              {certificate ? ` · ${certificate.verifyUrl}` : ''}
+            </p>
+          </div>
         </div>
       </div>
     </div>

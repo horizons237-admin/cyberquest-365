@@ -5,6 +5,7 @@ import { requireAuth, type AuthRequest } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import { gradeFromXp, xpToNextGrade } from '../utils/grades.js';
 import { Errors, isUniqueViolation } from '../utils/errors.js';
+import { CERTIFICATE_MIN_LABS, issueCertificate } from '../utils/certificates.js';
 
 const router = Router();
 
@@ -55,6 +56,43 @@ router.get('/', requireAuth, async (req: AuthRequest, res, next) => {
         xpByCategory,
       },
     });
+  } catch (e) {
+    next(e);
+  }
+});
+
+/**
+ * Issue (or return the existing) certificate for the current season year.
+ * Requires CERTIFICATE_MIN_LABS completed quests; the stats snapshot is frozen at issuance.
+ */
+router.post('/certificate', requireAuth, async (req: AuthRequest, res, next) => {
+  try {
+    const userId = req.user!.sub;
+    const submissions = await prisma.submission.findMany({ where: { userId } });
+    const labsCompleted = submissions.length;
+    if (labsCompleted < CERTIFICATE_MIN_LABS) {
+      return next(
+        Errors.badRequest('error.certificateLocked', {
+          min: CERTIFICATE_MIN_LABS,
+          done: labsCompleted,
+          remaining: CERTIFICATE_MIN_LABS - labsCompleted,
+        })
+      );
+    }
+
+    const totalXp = submissions.reduce((s, sub) => s + sub.xpEarned, 0);
+    const avgScore =
+      labsCompleted > 0
+        ? Math.round((submissions.reduce((s, sub) => s + sub.score, 0) / labsCompleted) * 10) / 10
+        : null;
+
+    const certificate = await issueCertificate(userId, {
+      labsCompleted,
+      totalXp,
+      avgScore,
+      gradeId: gradeFromXp(totalXp).id,
+    });
+    res.json({ certificate });
   } catch (e) {
     next(e);
   }

@@ -139,7 +139,9 @@
     "submitLogin": "Se connecter",
     "submitRegister": "Créer mon compte",
     "noAccount": "Pas encore de compte ?",
-    "hasAccount": "Déjà un compte ?"
+    "hasAccount": "Déjà un compte ?",
+    "or": "ou",
+    "google": "Continuer avec Google"
   },
   "calendar": {
     "months": ["Jan", "Fév", "Mar", "Avr", "Mai", "Juin", "Juil", "Aoû", "Sep", "Oct", "Nov", "Déc"],
@@ -215,7 +217,11 @@
     "avatarInvalid": "Choisis une image PNG, JPEG ou WebP.",
     "payloadTooLarge": "Le fichier est trop volumineux.",
     "invalidFlag": "Mauvais flag — continue de chercher.",
-    "notPlayable": "Cette quête n’a pas encore de challenge jouable."
+    "notPlayable": "Cette quête n’a pas encore de challenge jouable.",
+    "certificateLocked": "Termine encore {{remaining}} quêtes avant de pouvoir obtenir ton certificat ({{done}}/{{min}}).",
+    "googleCancelled": "Connexion Google annulée.",
+    "googleInvalidState": "Connexion Google invalide — réessaie.",
+    "googleFailed": "La connexion Google a échoué — réessaie."
   },
   "common": {
     "loading": "Chargement…",
@@ -288,7 +294,7 @@
     "subtitle": "Attestation de progression annuelle",
     "progress": "Tu as terminé {{done}} quêtes sur 365.",
     "unlockHint": "Termine au moins {{min}} quêtes pour débloquer le certificat téléchargeable.",
-    "unlocked": "Certificat débloqué — export PDF à venir.",
+    "unlocked": "Certificat débloqué — génère-le pour obtenir ton code de vérification.",
     "specimen": "Aperçu du certificat",
     "awardedTo": "Décerné à",
     "forSolving": "pour sa progression sur le calendrier CyberQuest 365 — cyber, IA et DevSecOps.",
@@ -297,8 +303,22 @@
     "grade": "Grade",
     "year": "Année",
     "back": "Retour au profil",
-    "verify": "Vérification publique (bientôt)",
+    "verify": "Vérification publique",
     "download": "Télécharger / Imprimer PDF",
-    "printHint": "Choisis « Enregistrer en PDF » dans la boîte d'impression."
+    "printHint": "Choisis « Enregistrer en PDF » dans la boîte d'impression.",
+    "issue": "Générer mon certificat",
+    "issueHint": "Ton code de vérification est figé au moment de la génération.",
+    "code": "Code de vérification",
+    "copyVerify": "Copier le lien de vérification",
+    "verifyLink": "Lien de vérification :"
+  },
+  "verify": {
+    "validTitle": "Certificat authentique",
+    "validText": "Ce certificat a été émis par CyberQuest 365.",
+    "invalidTitle": "Certificat introuvable",
+    "invalidText": "Aucun certificat ne correspond à ce code. Vérifie qu'il est saisi correctement.",
+    "number": "Numéro de certificat",
+    "issued": "Émis le",
+    "backHome": "Retour à l'accueil"
   }
 }
