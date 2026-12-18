@@ -30,6 +30,9 @@ services:
       SEASON_RESET_AT: ${SEASON_RESET_AT:-2026-12-31T23:59:00Z}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:5173}
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:5173}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
     depends_on:
       db:
         condition: service_healthy
