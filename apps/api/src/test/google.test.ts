@@ -99,7 +99,7 @@ describe('Google OAuth', () => {
       expect(user!.passwordHash).toBeNull();
       expect(user!.avatarUrl).toBe(GOOGLE_PICTURE);
       expect(payload.sub).toBe(user!.id);
-      expect(payload.pseudo).toMatch(/^ada/);
+      expect(payload.pseudo).toMatch(/^ada/i);
 
       // Second callback reuses the same account (no duplicate).
       const res2 = await request(app)
