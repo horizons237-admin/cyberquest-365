@@ -11,7 +11,9 @@ and/or standard Certbot for the DNS name.
 - `docker-compose.yml` (`web`): `./certs:/etc/nginx/certs:ro` and `./acme-webroot:/var/www/acme:ro`
 - `apps/web/nginx.conf`: port 80 serves `/.well-known/acme-challenge/` from `/var/www/acme`, redirects everything else to HTTPS
 - `certs/` and `acme-webroot/` are git-ignored — never commit keys
-- `scripts/check-tls.sh` — monitoring script (see below)
+- `scripts/check-tls.sh` — monitoring + optional **email alerts**
+- `scripts/install-tls-alerts.sh` — installs cron + alert wrapper
+- `scripts/msmtp.rc.example` — SMTP client config template
 
 ## After HTTPS works
 
@@ -27,84 +29,79 @@ Then `docker compose up -d api web`.
 
 ## Renewal (Certbot)
 
-Certbot snap installs a systemd timer. Verify:
-
 ```bash
 systemctl list-timers | grep -i certbot || true
 sudo /snap/bin/certbot renew --dry-run
 sudo /snap/bin/certbot certificates
 ```
 
-If you use `vps_ssl_manager` deploy hooks, also:
-
-```bash
-sudo python3 vps_ssl_manager_v2.py status
-sudo /snap/bin/certbot renew --dry-run --run-deploy-hooks
-```
-
-After a successful renew, reload nginx in the web container (hook should do this):
+After a successful renew, reload nginx:
 
 ```bash
 docker compose exec web nginx -s reload
-# or: docker compose restart web
 ```
 
-## TLS monitoring
+## TLS monitoring + email alerts
 
-### 1) Local script (recommended on the VPS)
+### 1) Configure SMTP (msmtp)
+
+```bash
+sudo apt-get update
+sudo apt-get install -y msmtp msmtp-mta mailutils
+
+cd /home/ubuntu/cyberquest-365
+sudo cp scripts/msmtp.rc.example /etc/msmtprc
+sudo nano /etc/msmtprc   # set host, user, password, from
+sudo chmod 600 /etc/msmtprc
+
+# Test delivery
+echo "CyberQuest TLS mail test $(date -u)" | mail -s "[CQ365] mail test" you@example.com
+```
+
+### 2) Install daily check + alerts
 
 ```bash
 cd /home/ubuntu/cyberquest-365
-chmod +x scripts/check-tls.sh
-./scripts/check-tls.sh
-# exit 0 = OK, 1 = WARNING (<21 days), 2 = CRITICAL (<7 days or HTTPS fail)
+git pull
+chmod +x scripts/check-tls.sh scripts/install-tls-alerts.sh
+
+export TLS_ALERT_TO=you@example.com
+# optional:
+# export TLS_ALERT_FROM=noreply@horizons237.info
+# export TLS_ALERT_ON=both    # critical | warning | both
+
+sudo -E bash scripts/install-tls-alerts.sh
+
+# Manual test (should exit 0 while cert has >21 days)
+sudo -u ubuntu /usr/local/bin/cyberquest-tls-check
+echo exit=$?
 ```
 
-Cron (daily 08:15 Europe/Berlin ≈ 07:15 UTC — adjust as needed):
+### 3) Script behaviour
 
-```bash
-sudo tee /etc/cron.d/cyberquest-tls >/dev/null <<'EOF'
-# CyberQuest 365 — TLS certificate + health check
-SHELL=/bin/bash
-PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
-15 7 * * * ubuntu /home/ubuntu/cyberquest-365/scripts/check-tls.sh >> /var/log/cyberquest-tls.log 2>&1
-EOF
-sudo chmod 644 /etc/cron.d/cyberquest-tls
-```
+| Days left / health | Level | Exit | Email |
+|--------------------|--------|------|--------|
+| ≥ 21 and health 200 | OK | 0 | no |
+| < 21 | WARNING | 1 | yes (if `TLS_ALERT_ON=both` or `warning`) |
+| < 7 or HTTPS/cert fail | CRITICAL | 2 | yes |
 
-Optional: mail on non-zero exit (requires `mail` / msmtp configured):
+Env vars:
 
-```bash
-15 7 * * * ubuntu /home/ubuntu/cyberquest-365/scripts/check-tls.sh >> /var/log/cyberquest-tls.log 2>&1 || echo "TLS check failed on $(hostname)" | mail -s "[CQ365] TLS ALERT" you@example.com
-```
+- `TLS_HOST` (default `cyberquest365.horizons237.info`)
+- `TLS_ALERT_TO` — recipient (required for mail)
+- `TLS_ALERT_FROM` — sender
+- `TLS_ALERT_ON` — `critical` | `warning` | `both`
+- `TLS_WARN_DAYS` / `TLS_CRIT_DAYS` — thresholds (21 / 7)
 
-### 2) Thresholds
+Logs: `/var/log/cyberquest-tls.log`
 
-| Days left | Level | Action |
-|-----------|--------|--------|
-| ≥ 21 | OK | none |
-| < 21 | WARNING | run `certbot renew --dry-run`, verify timer |
-| < 7 or HTTPS down | CRITICAL | `certbot renew` + reload nginx / check DNS |
+### 4) External uptime (optional)
 
-### 3) External uptime (optional)
+Point UptimeRobot / Better Stack / Healthchecks.io at:
 
-Point any uptime monitor (UptimeRobot, Better Stack, Healthchecks.io, …) at:
+- `https://cyberquest365.horizons237.info/api/health` (HTTP 200)
+- SSL certificate expiry monitor on the same host
 
-- `https://cyberquest365.horizons237.info/api/health` (expect HTTP 200 JSON)
-- optional keyword monitor on certificate expiry via their SSL check feature
+## Fresh setup (historical)
 
-## Fresh setup (historical IP flow)
-
-```bash
-ARGS="--ip 92.6.127.144 --project /home/ubuntu/cyberquest-365 --container cyberquest-365-web-1"
-sudo python3 vps_ssl_manager_v2.py install-packages
-sudo python3 vps_ssl_manager_v2.py prepare   $ARGS
-sudo python3 vps_ssl_manager_v2.py preflight $ARGS
-sudo python3 vps_ssl_manager_v2.py issue --staging $ARGS
-sudo python3 vps_ssl_manager_v2.py issue     $ARGS
-sudo python3 vps_ssl_manager_v2.py deploy    $ARGS
-sudo python3 vps_ssl_manager_v2.py install-hook $ARGS
-sudo /snap/bin/certbot renew --dry-run --run-deploy-hooks
-```
-
-Prefer issuing for the **DNS name** `cyberquest365.horizons237.info` once DNS points at the VPS.
+Prefer issuing for the DNS name `cyberquest365.horizons237.info` once DNS points at the VPS. See `vps_ssl_manager` for HTTP-01 webroot issue/deploy/hooks.
