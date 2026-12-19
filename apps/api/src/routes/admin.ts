@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../config/prisma.js';
-import { requireAuth, requireAdmin } from '../middleware/auth.js';
+import { requireAuth, requireAdmin, type AuthRequest } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import { Errors, AppError } from '../utils/errors.js';
 import { Category, Role } from '@prisma/client';
@@ -75,14 +75,13 @@ async function appendAudit(entry: Omit<AuditEntry, 'id' | 'at'>) {
   });
 }
 
-function adminActor(req: { user?: { id: string; pseudo?: string } }) {
+function adminActor(req: AuthRequest) {
   return {
-    adminId: req.user?.id ?? 'unknown',
+    adminId: req.user?.sub ?? 'unknown',
     adminPseudo: req.user?.pseudo ?? 'admin',
   };
 }
 
-/** GET /api/admin/dashboard */
 router.get('/dashboard', async (_req, res, next) => {
   try {
     const now = new Date();
@@ -93,10 +92,7 @@ router.get('/dashboard', async (_req, res, next) => {
       prisma.user.count(),
       prisma.user.count({ where: { createdAt: { gte: weekAgo } } }),
       prisma.submission.count({ where: { submittedAt: { gte: dayStart } } }),
-      prisma.submission.groupBy({
-        by: ['labId'],
-        _count: { labId: true },
-      }),
+      prisma.submission.groupBy({ by: ['labId'], _count: { labId: true } }),
       prisma.submission.groupBy({
         by: ['userId'],
         _sum: { xpEarned: true },
@@ -151,7 +147,6 @@ router.get('/dashboard', async (_req, res, next) => {
   }
 });
 
-/** GET /api/admin/users */
 router.get('/users', async (req, res, next) => {
   try {
     const page = Math.max(1, Number(req.query.page) || 1);
@@ -221,7 +216,6 @@ router.get('/users', async (req, res, next) => {
   }
 });
 
-/** GET /api/admin/users/:id */
 router.get('/users/:id', async (req, res, next) => {
   try {
     const id = req.params.id as string;
@@ -256,20 +250,18 @@ router.get('/users/:id', async (req, res, next) => {
   }
 });
 
-/** PATCH /api/admin/users/:id/role */
 router.patch('/users/:id/role', async (req, res, next) => {
   try {
     const id = req.params.id as string;
     const body = z.object({ role: z.enum(['USER', 'ADMIN']) }).parse(req.body);
     const u = await prisma.user.update({ where: { id }, data: { role: body.role } });
-    await appendAudit({ ...adminActor(req as never), action: 'user.role', target: u.pseudo, details: body.role });
+    await appendAudit({ ...adminActor(req as AuthRequest), action: 'user.role', target: u.pseudo, details: body.role });
     res.json({ user: { id: u.id, pseudo: u.pseudo, role: u.role } });
   } catch (e) {
     next(e);
   }
 });
 
-/** PATCH /api/admin/users/:id/disabled */
 router.patch('/users/:id/disabled', async (req, res, next) => {
   try {
     const id = req.params.id as string;
@@ -281,7 +273,7 @@ router.patch('/users/:id/disabled', async (req, res, next) => {
     else set.delete(id);
     await setDisabledIds(set);
     await appendAudit({
-      ...adminActor(req as never),
+      ...adminActor(req as AuthRequest),
       action: body.disabled ? 'user.disable' : 'user.enable',
       target: u.pseudo,
     });
@@ -291,7 +283,6 @@ router.patch('/users/:id/disabled', async (req, res, next) => {
   }
 });
 
-/** POST /api/admin/users/:id/reset-progress */
 router.post('/users/:id/reset-progress', async (req, res, next) => {
   try {
     const id = req.params.id as string;
@@ -304,14 +295,13 @@ router.post('/users/:id/reset-progress', async (req, res, next) => {
       prisma.monthlyScore.deleteMany({ where: { userId: id } }),
       prisma.labProgress.deleteMany({ where: { userId: id } }),
     ]);
-    await appendAudit({ ...adminActor(req as never), action: 'user.resetProgress', target: u.pseudo });
+    await appendAudit({ ...adminActor(req as AuthRequest), action: 'user.resetProgress', target: u.pseudo });
     res.json({ ok: true });
   } catch (e) {
     next(e);
   }
 });
 
-/** DELETE /api/admin/users/:id */
 router.delete('/users/:id', async (req, res, next) => {
   try {
     const id = req.params.id as string;
@@ -322,14 +312,13 @@ router.delete('/users/:id', async (req, res, next) => {
     await prisma.user.delete({ where: { id } });
     const set = await getDisabledIds();
     if (set.delete(id)) await setDisabledIds(set);
-    await appendAudit({ ...adminActor(req as never), action: 'user.delete', target: u.pseudo });
+    await appendAudit({ ...adminActor(req as AuthRequest), action: 'user.delete', target: u.pseudo });
     res.json({ ok: true });
   } catch (e) {
     next(e);
   }
 });
 
-/** GET /api/admin/labs */
 router.get('/labs', async (req, res, next) => {
   try {
     const page = Math.max(1, Number(req.query.page) || 1);
@@ -402,10 +391,8 @@ const createLabSchema = z.object({
 router.post('/labs', validate(createLabSchema), async (req, res, next) => {
   try {
     const data = req.body as z.infer<typeof createLabSchema>;
-    const lab = await prisma.lab.create({
-      data: { ...data, unlockAt: new Date(data.unlockAt) },
-    });
-    await appendAudit({ ...adminActor(req as never), action: 'lab.create', target: lab.id });
+    const lab = await prisma.lab.create({ data: { ...data, unlockAt: new Date(data.unlockAt) } });
+    await appendAudit({ ...adminActor(req as AuthRequest), action: 'lab.create', target: lab.id });
     res.status(201).json({ lab });
   } catch (e) {
     next(e);
@@ -429,7 +416,7 @@ router.patch('/labs/:id', async (req, res, next) => {
     const data: Record<string, unknown> = { ...body };
     if (body.unlockAt) data.unlockAt = new Date(body.unlockAt);
     const lab = await prisma.lab.update({ where: { id }, data });
-    await appendAudit({ ...adminActor(req as never), action: 'lab.patch', target: id });
+    await appendAudit({ ...adminActor(req as AuthRequest), action: 'lab.patch', target: id });
     res.json({ lab });
   } catch (e) {
     next(e);
@@ -441,11 +428,8 @@ router.post('/labs/:id/unlock', async (req, res, next) => {
     const id = req.params.id as string;
     const lab = await prisma.lab.findUnique({ where: { id } });
     if (!lab) return next(Errors.notFound('lab'));
-    const updated = await prisma.lab.update({
-      where: { id },
-      data: { unlockAt: new Date() },
-    });
-    await appendAudit({ ...adminActor(req as never), action: 'lab.unlock', target: id });
+    const updated = await prisma.lab.update({ where: { id }, data: { unlockAt: new Date() } });
+    await appendAudit({ ...adminActor(req as AuthRequest), action: 'lab.unlock', target: id });
     res.json({ lab: updated });
   } catch (e) {
     next(e);
@@ -463,7 +447,6 @@ router.get('/labs/:id/flag', async (req, res, next) => {
   }
 });
 
-/** GET /api/admin/audit */
 router.get('/audit', async (req, res, next) => {
   try {
     const page = Math.max(1, Number(req.query.page) || 1);
@@ -518,14 +501,11 @@ router.post('/recompute-rankings', async (req, res, next) => {
         orderBy: [{ xp: 'desc' }, { labsDone: 'desc' }],
       });
       for (let i = 0; i < rows.length; i++) {
-        await prisma.monthlyScore.update({
-          where: { id: rows[i].id },
-          data: { rank: i + 1 },
-        });
+        await prisma.monthlyScore.update({ where: { id: rows[i].id }, data: { rank: i + 1 } });
         updated++;
       }
     }
-    await appendAudit({ ...adminActor(req as never), action: 'rankings.recompute', details: String(updated) });
+    await appendAudit({ ...adminActor(req as AuthRequest), action: 'rankings.recompute', details: String(updated) });
     res.json({ ok: true, updated });
   } catch (e) {
     next(e);
@@ -538,10 +518,10 @@ router.post('/rotate-flags', async (req, res, next) => {
     const labs = await prisma.lab.findMany({ where: { flagHash: { not: null } }, select: { id: true } });
     await prisma.$transaction(
       labs.map((l) =>
-        prisma.lab.update({ where: { id: l.id }, data: { flagHash: hashFlag(labFlag(l.id, secret)) } })
+        prisma.lab.update({ where: { id: l.id }, data: { flagHash: hashFlag(labFlag(l.id, secret)) })
       )
     );
-    await appendAudit({ ...adminActor(req as never), action: 'flags.rotate', details: String(labs.length) });
+    await appendAudit({ ...adminActor(req as AuthRequest), action: 'flags.rotate', details: String(labs.length) });
     res.json({ ok: true, rotated: labs.length });
   } catch (e) {
     next(e);
@@ -559,14 +539,12 @@ router.post('/reseed-2027', validate(reseedSchema), async (req, res, next) => {
   try {
     const body = req.body as z.infer<typeof reseedSchema>;
     const { previewUnlockCount, wipeProgress } = body;
-
     const useTestDaily = body.testPhaseDaily !== undefined ? body.testPhaseDaily : isTestPhase();
 
     let testDailyFrom: Date | undefined;
     if (useTestDaily) {
-      if (body.testDailyFrom) {
-        testDailyFrom = new Date(body.testDailyFrom);
-      } else {
+      if (body.testDailyFrom) testDailyFrom = new Date(body.testDailyFrom);
+      else {
         const n = new Date();
         testDailyFrom = new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate(), 0, 0, 0));
       }
@@ -587,15 +565,9 @@ router.post('/reseed-2027', validate(reseedSchema), async (req, res, next) => {
 
     const unlocked = rows.filter((r) => r.unlockAt <= new Date()).length;
     const playable = rows.filter((r) => r.challenge).length;
-    const testWindow = testDailyFrom
-      ? rows.filter(
-          (r) =>
-            r.unlockAt.getUTCFullYear() === testDailyFrom!.getUTCFullYear() && r.unlockAt.getUTCMonth() === 11
-        )
-      : [];
 
     await appendAudit({
-      ...adminActor(req as never),
+      ...adminActor(req as AuthRequest),
       action: 'labs.reseed',
       details: `labs=${rows.length};testDaily=${!!testDailyFrom}`,
     });
@@ -628,11 +600,6 @@ router.post('/reseed-2027', validate(reseedSchema), async (req, res, next) => {
         challenge: r.challenge,
         variant: r.variant,
         unlockAt: r.unlockAt,
-      })),
-      decemberTestSample: testWindow.slice(0, 5).map((r) => ({
-        id: r.id,
-        unlockAt: r.unlockAt,
-        challenge: r.challenge,
       })),
     });
   } catch (e) {
