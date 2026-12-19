@@ -1,0 +1,22 @@
+# Example msmtp config for CyberQuest 365 TLS alerts
+# Install:  sudo apt-get install -y msmtp msmtp-mta mailutils
+# Copy:     sudo cp scripts/msmtp.rc.example /etc/msmtprc
+#           sudo chmod 600 /etc/msmtprc
+# Or per-user: cp scripts/msmtp.rc.example ~/.msmtprc && chmod 600 ~/.msmtprc
+#
+# Fill SMTP_* values for your provider (Gmail app password, SendGrid, OVH, …).
+
+defaults
+auth           on
+tls            on
+tls_trust_file /etc/ssl/certs/ca-certificates.crt
+logfile        /var/log/msmtp.log
+
+account        cq365
+host           smtp.example.com
+port           587
+from           noreply@horizons237.info
+user           YOUR_SMTP_USER
+password       YOUR_SMTP_PASSWORD
+
+account default : cq365
