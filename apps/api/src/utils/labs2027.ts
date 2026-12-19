@@ -1,5 +1,7 @@
 /**
  * CyberQuest 365 — generate 365 labs for year 2027 (curriculum)
+ * During the 2026 test phase, early days can unlock one-per-day until Dec 31;
+ * SEASON_RESET rebuilds the calendar with real 2027 unlock dates and wipes XP.
  */
 import { createHash, createHmac } from 'crypto';
 import type { Category } from '@prisma/client';
@@ -156,7 +158,28 @@ function theoryFor(title: string, theme: string, category: Category, difficulty:
   ].join('\n');
 }
 
-export function generateLabs2027(options: { previewUnlockCount?: number } = {}): LabSeedRow[] {
+function utcMidnight(y: number, m: number, d: number): Date {
+  return new Date(Date.UTC(y, m - 1, d, 0, 0, 0));
+}
+
+function daysBetweenUtc(a: Date, b: Date): number {
+  const ms = utcMidnight(b.getUTCFullYear(), b.getUTCMonth() + 1, b.getUTCDate()).getTime()
+    - utcMidnight(a.getUTCFullYear(), a.getUTCMonth() + 1, a.getUTCDate()).getTime();
+  return Math.round(ms / 86400000);
+}
+
+export type GenerateLabsOptions = {
+  /** Legacy: unlock the first N season days in the recent past. */
+  previewUnlockCount?: number;
+  /**
+   * Test-phase mode: Q001 unlocks on this UTC day, Q002 the next day, … until end of that year.
+   * Remaining labs keep real 2027 unlock dates. Season reset on Jan 1 wipes progress and rebuilds.
+   * Example: new Date('2026-12-19T00:00:00Z') → one quest per day through 2026-12-31.
+   */
+  testDailyFrom?: Date;
+};
+
+export function generateLabs2027(options: GenerateLabsOptions = {}): LabSeedRow[] {
   const daysIn = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).getUTCDate();
   const cats = Object.keys(STEMS) as Category[];
   const used = new Set<string>();
@@ -164,6 +187,18 @@ export function generateLabs2027(options: { previewUnlockCount?: number } = {}):
   let doy = 0;
   const preview = options.previewUnlockCount ?? 0;
   const now = new Date();
+
+  const testFrom = options.testDailyFrom
+    ? utcMidnight(
+        options.testDailyFrom.getUTCFullYear(),
+        options.testDailyFrom.getUTCMonth() + 1,
+        options.testDailyFrom.getUTCDate()
+      )
+    : null;
+  const testYearEnd = testFrom
+    ? utcMidnight(testFrom.getUTCFullYear(), 12, 31)
+    : null;
+  const testDays = testFrom && testYearEnd ? daysBetweenUtc(testFrom, testYearEnd) + 1 : 0;
 
   for (let month = 1; month <= 12; month++) {
     const meta = MONTH[month];
@@ -193,15 +228,20 @@ export function generateLabs2027(options: { previewUnlockCount?: number } = {}):
       difficulty = Math.max(1, Math.min(5, difficulty));
 
       const xp = 100 + Math.floor((doy * 400) / 365) + difficulty * 20 + (dom >= 28 ? 50 : 0);
-      let unlockAt = new Date(Date.UTC(YEAR, month - 1, dom, 0, 0, 0));
-      if (preview > 0 && doy <= preview) {
+
+      // Default: real season unlock (2027 calendar day at 00:00 UTC)
+      let unlockAt = utcMidnight(YEAR, month, dom);
+
+      // Test phase: one quest per calendar day from testDailyFrom through Dec 31 of that year
+      if (testFrom && doy <= testDays) {
+        unlockAt = new Date(testFrom.getTime() + (doy - 1) * 86400000);
+      } else if (preview > 0 && doy <= preview) {
         unlockAt = new Date(now.getTime() - (preview - doy) * 86400000);
       }
 
       const id = 'Q' + String(doy).padStart(3, '0');
       const scheduled = scheduledChallenge(month, dom);
       if (scheduled) {
-        // Playable challenge: content comes from the template, flags are per player.
         const v = scheduled.template.variants[scheduled.variant];
         labs.push({
           id,
@@ -222,7 +262,6 @@ export function generateLabs2027(options: { previewUnlockCount?: number } = {}):
         });
         continue;
       }
-      // No published challenge yet: the quest is shown as "coming soon" and cannot be submitted.
       labs.push({
         id,
         dayOfYear: doy,

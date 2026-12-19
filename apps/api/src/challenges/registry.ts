@@ -20,28 +20,49 @@ export function getTemplate(id: string | null | undefined): ChallengeTemplate | 
   return (id && TEMPLATES[id]) || null;
 }
 
+/** Full skill rotation used across the year. */
+export const SKILL_ORDER = [
+  'recon',
+  'client-auth',
+  'tampering',
+  'idor',
+  'session',
+  'path-traversal',
+  'sqli',
+  'xss',
+  'llm-guard',
+] as const;
+
 /**
- * Challenge calendar, keyed by "month-day". Each week cycles through the same skills with
- * harder variants: week 1 = variant 0 … last days = variant 3. Unscheduled days have no
- * playable challenge yet.
+ * Challenge calendar, keyed by "month-day".
+ * Every day of the year maps to a playable template + variant (0–3).
  */
-const JANUARY_ORDER = ['recon', 'client-auth', 'tampering', 'idor', 'session', 'path-traversal', 'sqli', 'xss'];
-
-/** February: IA / LLM track (guard model skimming), one skill, rising variant. */
-const FEBRUARY_ORDER = ['llm-guard'];
-
 export const SCHEDULE: Record<string, [templateId: string, variant: number]> = {};
 
+const DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+
+for (let month = 1; month <= 12; month++) {
+  const dim = DAYS_IN_MONTH[month - 1];
+  for (let day = 1; day <= dim; day++) {
+    // Rotate skills; raise variant roughly each week of the month
+    const skillIndex = (month * 17 + day * 3) % SKILL_ORDER.length;
+    const variant = Math.min(3, Math.floor((day - 1) / 7));
+    SCHEDULE[`${month}-${day}`] = [SKILL_ORDER[skillIndex], variant];
+  }
+}
+
+// Keep January web-track progression familiar (week-based, original order without llm-guard first weeks)
+const JANUARY_ORDER = ['recon', 'client-auth', 'tampering', 'idor', 'session', 'path-traversal', 'sqli', 'xss'];
 for (let day = 1; day <= 31; day++) {
   const week = Math.floor((day - 1) / 8);
   const order = week < 3 ? JANUARY_ORDER : JANUARY_ORDER.slice(1);
-  SCHEDULE[`1-${day}`] = [order[(day - 1) % 8 % order.length], Math.min(week, 3)];
+  SCHEDULE[`1-${day}`] = [order[(day - 1) % order.length], Math.min(week, 3)];
 }
 
-// February 1–28: llm-guard variants 0–3 cycling
+// February stays LLM-focused
 for (let day = 1; day <= 28; day++) {
   const variant = Math.min(3, Math.floor((day - 1) / 7));
-  SCHEDULE[`2-${day}`] = [FEBRUARY_ORDER[0], variant];
+  SCHEDULE[`2-${day}`] = ['llm-guard', variant];
 }
 
 export function scheduledChallenge(

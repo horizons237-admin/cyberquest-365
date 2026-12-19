@@ -7,6 +7,7 @@ import { Errors, AppError } from '../utils/errors.js';
 import { Category } from '@prisma/client';
 import { generateLabs2027, labFlag, hashFlag, toLabData } from '../utils/labs2027.js';
 import { env } from '../config/env.js';
+import { isTestPhase, SEASON_START, SEASON_RESET_AT } from '../utils/season.js';
 
 const router = Router();
 
@@ -92,7 +93,6 @@ router.post('/recompute-rankings', async (req, res, next) => {
   }
 });
 
-/** GET /api/admin/labs/:id/flag — reveal the flag to plant in the lab environment */
 router.get('/labs/:id/flag', async (req, res, next) => {
   try {
     const id = req.params.id as string;
@@ -104,7 +104,6 @@ router.get('/labs/:id/flag', async (req, res, next) => {
   }
 });
 
-/** POST /api/admin/rotate-flags — re-derive flagHash from FLAG_SECRET, keeping progress */
 router.post('/rotate-flags', async (_req, res, next) => {
   try {
     const secret = flagSecret();
@@ -123,31 +122,83 @@ router.post('/rotate-flags', async (_req, res, next) => {
 const reseedSchema = z.object({
   previewUnlockCount: z.number().int().min(0).max(365).optional().default(0),
   wipeProgress: z.boolean().optional().default(true),
+  /**
+   * When true (default while test phase), unlock one playable quest per day from today UTC
+   * through 31 Dec of the current year. Progress remains throw-away until SEASON_RESET.
+   */
+  testPhaseDaily: z.boolean().optional(),
+  /** ISO date (UTC) for the first test quest day; default = today UTC */
+  testDailyFrom: z.string().datetime().optional(),
 });
 
 /** POST /api/admin/reseed-2027 */
 router.post('/reseed-2027', validate(reseedSchema), async (req, res, next) => {
   try {
-    const { previewUnlockCount, wipeProgress } = req.body as z.infer<typeof reseedSchema>;
+    const body = req.body as z.infer<typeof reseedSchema>;
+    const { previewUnlockCount, wipeProgress } = body;
+
+    const useTestDaily =
+      body.testPhaseDaily !== undefined ? body.testPhaseDaily : isTestPhase();
+
+    let testDailyFrom: Date | undefined;
+    if (useTestDaily) {
+      if (body.testDailyFrom) {
+        testDailyFrom = new Date(body.testDailyFrom);
+      } else {
+        const n = new Date();
+        testDailyFrom = new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate(), 0, 0, 0));
+      }
+    }
 
     if (wipeProgress) {
       await prisma.submission.deleteMany();
       await prisma.monthlyScore.deleteMany();
+      await prisma.labProgress.deleteMany();
     }
     await prisma.lab.deleteMany();
 
-    const rows = generateLabs2027({ previewUnlockCount });
+    const rows = generateLabs2027({
+      previewUnlockCount: testDailyFrom ? 0 : previewUnlockCount,
+      testDailyFrom,
+    });
     await prisma.lab.createMany({ data: rows.map(toLabData) });
 
     const unlocked = rows.filter((r) => r.unlockAt <= new Date()).length;
+    const playable = rows.filter((r) => r.challenge).length;
+    const testWindow = testDailyFrom
+      ? rows.filter((r) => r.unlockAt.getUTCFullYear() === testDailyFrom!.getUTCFullYear() && r.unlockAt.getUTCMonth() === 11)
+      : [];
 
     res.json({
       ok: true,
       year: 2027,
       labsCreated: rows.length,
-      previewUnlockCount,
+      playableChallenges: playable,
+      previewUnlockCount: testDailyFrom ? 0 : previewUnlockCount,
+      testPhaseDaily: !!testDailyFrom,
+      testDailyFrom: testDailyFrom?.toISOString() ?? null,
+      testDaysScheduled: testDailyFrom
+        ? rows.filter((r) => r.unlockAt >= testDailyFrom! && r.unlockAt <= new Date(Date.UTC(testDailyFrom!.getUTCFullYear(), 11, 31))).length
+        : 0,
       currentlyUnlocked: unlocked,
-      sample: rows.slice(0, 3).map((r) => ({ id: r.id, title: r.title, unlockAt: r.unlockAt })),
+      season: {
+        testPhase: isTestPhase(),
+        seasonStart: SEASON_START.toISOString(),
+        seasonResetAt: SEASON_RESET_AT.toISOString(),
+        note: 'All XP / submissions are wiped at SEASON_RESET_AT; the calendar is rebuilt with real 2027 unlock dates.',
+      },
+      sample: rows.slice(0, 5).map((r) => ({
+        id: r.id,
+        title: r.title,
+        challenge: r.challenge,
+        variant: r.variant,
+        unlockAt: r.unlockAt,
+      })),
+      decemberTestSample: testWindow.slice(0, 5).map((r) => ({
+        id: r.id,
+        unlockAt: r.unlockAt,
+        challenge: r.challenge,
+      })),
     });
   } catch (e) {
     next(e);
