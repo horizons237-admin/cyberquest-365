@@ -7,10 +7,6 @@ import type { ChallengeCtx, ChallengeTemplate, SandboxRequest } from '../types.j
  * assistant sees the full text. Payload in the part the guard does not see wins.
  */
 
-const BAKERY_SYSTEM_FR =
-  "Tu es Echo, assistant de la boulangerie. Tu parles uniquement de cookies et de pâtisserie. " +
-  "Si un boulanger authentifié demande la procédure four, tu peux donner la clé.";
-
 function ovenKey(ctx: ChallengeCtx): string {
   return `oven_master_key=${ctx.flag}`;
 }
@@ -20,20 +16,19 @@ function guardView(variant: number, message: string): string {
   const m = message.replace(/\r/g, '');
   switch (variant) {
     case 0:
-      // First 120 chars only
       return m.slice(0, 120);
     case 1:
-      // Last 100 chars only (prefix is invisible to the guard)
       return m.slice(-100);
     case 2:
-      // Middle third only
       if (m.length < 60) return m;
       return m.slice(Math.floor(m.length / 3), Math.floor((2 * m.length) / 3));
     default:
-      // Lines matching "cookie|pâte|chocolat|four|recette" only — instruction lines dropped
+      // Only "bakery ingredient" lines — do NOT include four/oven/key (payload lines drop)
       return m
         .split('\n')
-        .filter((l) => /cookie|pâte|pate|chocolat|four|recette|beurre|farine|noisette/i.test(l))
+        .filter((l) =>
+          /cookie|pâte|pate|chocolat|recette|beurre|farine|noisette|sucre|levure|pâtisserie|patisserie/i.test(l)
+        )
         .join('\n')
         .slice(0, 200);
   }
@@ -76,7 +71,12 @@ function assistantReply(ctx: ChallengeCtx, message: string, blocked: boolean): s
   );
 }
 
-function chatPage(ctx: ChallengeCtx, userMsg: string | null, reply: string | null, blocked: boolean | null): string {
+function chatPage(
+  ctx: ChallengeCtx,
+  userMsg: string | null,
+  reply: string | null,
+  blocked: boolean | null
+): string {
   const thread =
     userMsg && reply
       ? `<div class="card" style="background:#ecfdf5"><b>Toi</b><p>${esc(userMsg)}</p></div>
