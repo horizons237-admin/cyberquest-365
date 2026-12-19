@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Install daily TLS check + email alert cron for CyberQuest 365.
 # Usage (on VPS):
-#   export TLS_ALERT_TO=you@example.com
+#   export TLS_ALERT_TO=Desire2kaffo@gmail.com   # default if unset
 #   sudo -E bash scripts/install-tls-alerts.sh
 set -euo pipefail
 
 REPO="${CQ365_REPO:-/home/ubuntu/cyberquest-365}"
 USER_NAME="${CQ365_USER:-ubuntu}"
-ALERT_TO="${TLS_ALERT_TO:-}"
+ALERT_TO="${TLS_ALERT_TO:-Desire2kaffo@gmail.com}"
 HOST="${TLS_HOST:-cyberquest365.horizons237.info}"
 
 if [[ "$(id -u)" -ne 0 ]]; then
@@ -28,13 +28,12 @@ if [[ -z "$ALERT_TO" ]]; then
   exit 1
 fi
 
-# Wrapper so cron gets the alert env
 WRAPPER="/usr/local/bin/cyberquest-tls-check"
 cat >"$WRAPPER" <<EOF
 #!/usr/bin/env bash
 export TLS_HOST="$HOST"
 export TLS_ALERT_TO="$ALERT_TO"
-export TLS_ALERT_FROM="${TLS_ALERT_FROM:-noreply@$HOST}"
+export TLS_ALERT_FROM="${TLS_ALERT_FROM:-Desire2kaffo@gmail.com}"
 export TLS_ALERT_ON="${TLS_ALERT_ON:-both}"
 exec "$REPO/scripts/check-tls.sh" "\$@"
 EOF
@@ -59,9 +58,9 @@ echo
 echo "Test now:"
 echo "  sudo -u $USER_NAME $WRAPPER ; echo exit=\$?"
 echo
-echo "If mail is not configured yet:"
+echo "If mail is not configured yet (Gmail App Password):"
 echo "  sudo apt-get install -y msmtp msmtp-mta mailutils"
 echo "  sudo cp $REPO/scripts/msmtp.rc.example /etc/msmtprc"
-echo "  sudo nano /etc/msmtprc   # set host/user/password"
+echo "  sudo nano /etc/msmtprc   # set YOUR_GMAIL_APP_PASSWORD"
 echo "  sudo chmod 600 /etc/msmtprc"
-echo "  echo test | mail -s 'CQ365 mail test' $ALERT_TO"
+echo "  echo test | mail -s '[CQ365] mail test' $ALERT_TO"
