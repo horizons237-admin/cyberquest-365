@@ -105,7 +105,8 @@ Correctif : requêtes paramétrées / préparées (WHERE username = ? AND passwo
         'StaffPortal',
         `<div class="card"><h2>Staff login</h2><form method="post" action="login">
 <p><input name="username" placeholder="Username" autocomplete="off"></p><p><input name="password" placeholder="Password" autocomplete="off"></p>
-<button>Log in</button></form><p class="err">${msg}</p><p><small>Demo account: guest / guest</small></p></div>`
+<button>Log in</button></form><p class="err">${msg}</p>
+<p><small>Demo account: guest / guest (user only — the flag is for <b>admin</b>)</small></p></div>`
       );
     if (req.path === '/' && req.method === 'GET') return { html: form() };
     if (req.path === '/login' && req.method === 'POST') {
@@ -124,12 +125,16 @@ Correctif : requêtes paramétrées / préparées (WHERE username = ? AND passwo
       const ok = ctx.variant === 3 ? rows.length === 1 : rows.length > 0;
       if (!ok) return { status: 401, html: page('StaffPortal', `<div class="card"><p class="err">Invalid credentials.</p>${debug}<a href="./">Back</a></div>`) };
       const user = rows[0];
+      const body =
+        user.role === 'admin'
+          ? flagBox(ctx.flag)
+          : `<p class="err">Connecté en tant que <b>${esc(user.username)}</b> (rôle user).</p>
+             <p>Le secret / flag n'est visible que pour le compte <b>admin</b>. Réessaie avec une injection SQL (indice dans la quête).</p>
+             <p><small>Logged in as regular staff — only <b>admin</b> sees the flag. Use SQL injection.</small></p>`;
       return {
         html: page(
           'StaffPortal',
-          `<div class="card"><h2>Welcome, ${esc(user.username)}</h2>${debug}${
-            user.role === 'admin' ? flagBox(ctx.flag) : '<p>Nothing for regular staff here. Only admin sees the secret.</p>'
-          }<a href="./">Log out</a></div>`
+          `<div class="card"><h2>Welcome, ${esc(user.username)}</h2>${debug}${body}<p><a href="./">Log out</a></p></div>`
         ),
       };
     }
