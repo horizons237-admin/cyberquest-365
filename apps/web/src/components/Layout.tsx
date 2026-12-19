@@ -1,5 +1,6 @@
 import { Link, Outlet } from 'react-router-dom';
 import { Header } from './Header';
+import { CookieConsent, CookieSettingsButton } from './CookieConsent';
 import { useI18n } from '../context/I18nContext';
 
 export function Layout() {
@@ -21,7 +22,9 @@ export function Layout() {
         <Link to="/legal/rules" className="hover:text-slate-100">
           {t('footer.rules')}
         </Link>
+        <CookieSettingsButton />
       </footer>
+      <CookieConsent />
     </div>
   );
 }
