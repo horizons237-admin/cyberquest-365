@@ -7,9 +7,13 @@ import { sessionTampering } from './templates/session.js';
 import { pathTraversal } from './templates/pathTraversal.js';
 import { sqli } from './templates/sqli.js';
 import { xss } from './templates/xss.js';
+import { llmGuard } from './templates/llmGuard.js';
 
 export const TEMPLATES: Record<string, ChallengeTemplate> = Object.fromEntries(
-  [recon, clientAuth, tampering, idor, sessionTampering, pathTraversal, sqli, xss].map((t) => [t.id, t])
+  [recon, clientAuth, tampering, idor, sessionTampering, pathTraversal, sqli, xss, llmGuard].map((t) => [
+    t.id,
+    t,
+  ])
 );
 
 export function getTemplate(id: string | null | undefined): ChallengeTemplate | null {
@@ -23,15 +27,27 @@ export function getTemplate(id: string | null | undefined): ChallengeTemplate | 
  */
 const JANUARY_ORDER = ['recon', 'client-auth', 'tampering', 'idor', 'session', 'path-traversal', 'sqli', 'xss'];
 
+/** February: IA / LLM track (guard model skimming), one skill, rising variant. */
+const FEBRUARY_ORDER = ['llm-guard'];
+
 export const SCHEDULE: Record<string, [templateId: string, variant: number]> = {};
+
 for (let day = 1; day <= 31; day++) {
   const week = Math.floor((day - 1) / 8);
-  // Days 25–31 play the hardest variant of every skill except recon (7 days, 7 skills).
   const order = week < 3 ? JANUARY_ORDER : JANUARY_ORDER.slice(1);
   SCHEDULE[`1-${day}`] = [order[(day - 1) % 8 % order.length], Math.min(week, 3)];
 }
 
-export function scheduledChallenge(month: number, day: number): { template: ChallengeTemplate; variant: number } | null {
+// February 1–28: llm-guard variants 0–3 cycling
+for (let day = 1; day <= 28; day++) {
+  const variant = Math.min(3, Math.floor((day - 1) / 7));
+  SCHEDULE[`2-${day}`] = [FEBRUARY_ORDER[0], variant];
+}
+
+export function scheduledChallenge(
+  month: number,
+  day: number
+): { template: ChallengeTemplate; variant: number } | null {
   const entry = SCHEDULE[`${month}-${day}`];
   const template = entry && getTemplate(entry[0]);
   return template ? { template, variant: entry[1] } : null;
