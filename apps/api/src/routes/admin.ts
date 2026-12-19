@@ -518,7 +518,7 @@ router.post('/rotate-flags', async (req, res, next) => {
     const labs = await prisma.lab.findMany({ where: { flagHash: { not: null } }, select: { id: true } });
     await prisma.$transaction(
       labs.map((l) =>
-        prisma.lab.update({ where: { id: l.id }, data: { flagHash: hashFlag(labFlag(l.id, secret)) })
+        prisma.lab.update({ where: { id: l.id }, data: { flagHash: hashFlag(labFlag(l.id, secret)) } })
       )
     );
     await appendAudit({ ...adminActor(req as AuthRequest), action: 'flags.rotate', details: String(labs.length) });
