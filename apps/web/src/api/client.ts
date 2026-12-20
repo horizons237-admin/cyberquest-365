@@ -275,3 +275,146 @@ export async function pushUnsubscribe(endpoint: string) {
     body: JSON.stringify({ endpoint }),
   });
 }
+<<<<<<< Updated upstream
+=======
+
+export async function fetchAdminLabs(params: {
+  page?: number;
+  pageSize?: number;
+  month?: number;
+  category?: string;
+  state?: 'locked' | 'unlocked';
+}) {
+  const sp = new URLSearchParams();
+  if (params.page) sp.set('page', String(params.page));
+  if (params.pageSize) sp.set('pageSize', String(params.pageSize));
+  if (params.month) sp.set('month', String(params.month));
+  if (params.category) sp.set('category', params.category);
+  if (params.state) sp.set('state', params.state);
+  return request<AdminLabsResponse>(`/api/admin/labs?${sp}`);
+}
+
+export async function createAdminLab(data: CreateLabInput) {
+  return request<{ lab: AdminLabFull }>('/api/admin/labs', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
+}
+
+export async function updateAdminLab(id: string, data: UpdateLabInput) {
+  return request<{ lab: AdminLabFull }>(`/api/admin/labs/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(data),
+  });
+}
+
+export async function unlockAdminLab(id: string) {
+  return request<{ lab: AdminLabFull }>(`/api/admin/labs/${encodeURIComponent(id)}/unlock`, {
+    method: 'POST',
+  });
+}
+
+export async function rotateAdminLabFlag(id: string) {
+  return request<{ ok: true; labId: string }>(`/api/admin/labs/${encodeURIComponent(id)}/rotate-flag`, {
+    method: 'POST',
+  });
+}
+
+/** Reveal a lab's flag — audited server-side, only call after explicit user action. */
+export async function fetchAdminLabFlag(id: string) {
+  return request<{ labId: string; flag: string }>(`/api/admin/labs/${encodeURIComponent(id)}/flag`);
+}
+
+export async function recomputeRankings(year?: number, month?: number) {
+  return request<{ ok: true; updated: number }>('/api/admin/recompute-rankings', {
+    method: 'POST',
+    body: JSON.stringify({ ...(year ? { year } : {}), ...(month ? { month } : {}) }),
+  });
+}
+
+export async function rotateAllFlags() {
+  return request<{ ok: true; rotated: number }>('/api/admin/rotate-flags', { method: 'POST' });
+}
+
+export async function reseed2027(previewUnlockCount = 0, wipeProgress = true) {
+  return request<{
+    ok: true;
+    year: number;
+    labsCreated: number;
+    previewUnlockCount: number;
+    currentlyUnlocked: number;
+    sample: { id: string; title: string; unlockAt: string }[];
+  }>('/api/admin/reseed-2027', {
+    method: 'POST',
+    body: JSON.stringify({ previewUnlockCount, wipeProgress }),
+  });
+}
+
+export async function fetchAdminAudit(params: {
+  page?: number;
+  pageSize?: number;
+  action?: string;
+}) {
+  const sp = new URLSearchParams();
+  if (params.page) sp.set('page', String(params.page));
+  if (params.pageSize) sp.set('pageSize', String(params.pageSize));
+  if (params.action) sp.set('action', params.action);
+  return request<AdminAuditResponse>(`/api/admin/audit?${sp}`);
+}
+
+/* ----------------------------- Web Push ----------------------------- */
+
+export async function pushVapidKey() {
+  return request<{ enabled: boolean; publicKey: string | null }>('/api/push/vapid-public-key');
+}
+
+export async function pushStatus() {
+  return request<{ enabled: boolean; subscribed: boolean; count: number }>('/api/push/status');
+}
+
+export async function pushSubscribe(data: {
+  endpoint: string;
+  keys: { p256dh: string; auth: string };
+}) {
+  return request<{ ok: true; id: string }>('/api/push/subscribe', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
+}
+
+export async function pushUnsubscribe(endpoint: string) {
+  return request<{ ok: true }>('/api/push/subscribe', {
+    method: 'DELETE',
+    body: JSON.stringify({ endpoint }),
+  });
+}
+
+
+/* --------------------------- Notifications --------------------------- */
+
+export type NotificationItem = {
+  id: string;
+  type: string;
+  title: string;
+  body: string;
+  url: string | null;
+  read: boolean;
+  createdAt: string;
+};
+
+export async function fetchNotifications(limit = 20) {
+  return request<{ items: NotificationItem[]; unreadCount: number }>(
+    `/api/notifications?limit=${limit}`
+  );
+}
+
+export async function markNotificationRead(id: string) {
+  return request<{ ok: true }>(`/api/notifications/${encodeURIComponent(id)}/read`, {
+    method: 'PATCH',
+  });
+}
+
+export async function markAllNotificationsRead() {
+  return request<{ ok: true }>('/api/notifications/read-all', { method: 'PATCH' });
+}
+>>>>>>> Stashed changes

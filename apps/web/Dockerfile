@@ -6,6 +6,7 @@ COPY apps/web/package.json ./apps/web/
 COPY apps/api/package.json ./apps/api/
 COPY prisma ./prisma/
 
+RUN npm install -g npm@11 --no-audit --no-fund
 RUN npm install
 
 COPY . .

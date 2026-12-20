@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { CalendarDays, Trophy, LogOut, User, Award, Zap, Moon, Sun } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { NotificationBell } from './NotificationBell';
 import { useI18n } from '../context/I18nContext';
 import type { Locale } from '../i18n';
 
@@ -107,6 +108,7 @@ export function Header() {
 
           {user ? (
             <>
+              <NotificationBell enabled={!!user} />
               <span
                 className="hidden h-10 items-center gap-1.5 rounded-xl border border-amber-800 bg-amber-950 px-3 font-mono text-sm text-amber-400 sm:inline-flex"
                 title={t('profile.xp')}

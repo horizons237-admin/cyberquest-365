@@ -7,7 +7,7 @@ import cron from 'node-cron';
 import { prisma } from '../config/prisma.js';
 import { logger } from '../config/logger.js';
 import { runSeasonResetIfDue } from '../utils/season.js';
-import { sendPushToAll } from '../utils/push.js';
+import { notifyAll } from '../utils/notify.js';
 
 export async function recomputeRanks(year: number, month: number): Promise<number> {
   const rows = await prisma.monthlyScore.findMany({
@@ -50,16 +50,16 @@ async function dailyUnlockJob() {
 
   if (unlocking.length > 0) {
     const primary = unlocking[0];
-    const result = await sendPushToAll({
+    const result = await notifyAll({
+      type: 'quest_unlock',
       title: 'CyberQuest 365',
       body:
         unlocking.length === 1
           ? `Nouvelle quête : ${primary.title}`
           : `${unlocking.length} quêtes viennent de s'ouvrir — à toi de jouer !`,
       url: primary ? `/quest/${encodeURIComponent(primary.id)}` : '/',
-      tag: `daily-${utcYear}-${utcMonth}-${utcDate}`,
     });
-    logger.info(result, 'Daily unlock push sent');
+    logger.info(result, 'Daily unlock notifications + push sent');
   }
 }
 

@@ -66,3 +66,42 @@ export async function sendPushToAll(payload: PushPayload): Promise<{ sent: numbe
 
   return { sent, failed };
 }
+
+export async function sendPushToUser(
+  userId: string,
+  payload: PushPayload
+): Promise<{ sent: number; failed: number }> {
+  if (!configured) return { sent: 0, failed: 0 };
+
+  const subs = await prisma.pushSubscription.findMany({ where: { userId } });
+  let sent = 0;
+  let failed = 0;
+  const body = JSON.stringify(payload);
+
+  await Promise.all(
+    subs.map(async (s) => {
+      try {
+        await webpush.sendNotification(
+          {
+            endpoint: s.endpoint,
+            keys: { p256dh: s.p256dh, auth: s.auth },
+          },
+          body,
+          { TTL: 60 * 60 * 12 }
+        );
+        sent++;
+      } catch (err: unknown) {
+        failed++;
+        const status = (err as { statusCode?: number }).statusCode;
+        // Gone / Not Found → drop subscription
+        if (status === 404 || status === 410) {
+          await prisma.pushSubscription.delete({ where: { id: s.id } }).catch(() => {});
+        } else {
+          logger.warn({ err, endpoint: s.endpoint.slice(0, 48) }, 'push send failed');
+        }
+      }
+    })
+  );
+
+  return { sent, failed };
+}

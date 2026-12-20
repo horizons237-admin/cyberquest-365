@@ -46,6 +46,11 @@ model User {
   labProgress            LabProgress[]
   certificates           Certificate[]
   pushSubscriptions      PushSubscription[]
+<<<<<<< Updated upstream
+=======
+  adminAudit             AdminAudit[]
+  notifications          Notification[]
+>>>>>>> Stashed changes
 
   @@index([pseudo])
   @@map("users")
@@ -68,6 +73,31 @@ model PushSubscription {
   @@map("push_subscriptions")
 }
 
+<<<<<<< Updated upstream
+=======
+/// In-app notification (bell icon). Separate from PushSubscription:
+/// this is the persisted feed shown in the UI, push is the OS-level alert.
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  /// e.g. quest_unlock, friend_request, friend_accepted, grade_update, system
+  type      String
+  title     String
+  body      String
+  /// optional deep link, e.g. /quests/j19 or /profile
+  url       String?
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, read])
+  @@index([userId, createdAt])
+  @@map("notifications")
+}
+
+
+>>>>>>> Stashed changes
 /// Achievement certificate with a unique public verification code.
 /// One per user per season year; the code is the public authenticity proof.
 model Certificate {

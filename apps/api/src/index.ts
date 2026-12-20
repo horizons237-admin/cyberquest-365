@@ -15,6 +15,7 @@ import adminRoutes from './routes/admin.js';
 import friendsRoutes from './routes/friends.js';
 import verifyRoutes from './routes/verify.js';
 import pushRoutes from './routes/push.js';
+import notificationsRoutes from './routes/notifications.js';
 import { meAvatarRouter, avatarsRouter } from './routes/avatars.js';
 import { startCrons } from './cron/index.js';
 import { GRADES } from './utils/grades.js';
@@ -89,6 +90,7 @@ app.use('/api/verify', verifyRoutes);
 app.use('/api/leaderboard', leaderboardRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/push', pushRoutes);
+app.use('/api/notifications', notificationsRoutes);
 
 app.use((_req, res) => {
   res.status(404).json({ error: { code: 'NOT_FOUND', messageKey: 'error.notFound' } });

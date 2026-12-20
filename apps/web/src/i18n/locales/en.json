@@ -1,4 +1,9 @@
 {
+  "notifications": {
+    "title": "Notifications",
+    "markAllRead": "Mark all as read",
+    "empty": "No notifications yet."
+  },
   "app": {
     "name": "CyberQuest 365",
     "baseline": "One lab a day. 365 quests to master cyber, AI and DevSecOps.",

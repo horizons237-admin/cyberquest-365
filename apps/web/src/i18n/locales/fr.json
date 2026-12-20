@@ -1,4 +1,9 @@
 {
+  "notifications": {
+    "title": "Notifications",
+    "markAllRead": "Tout marquer comme lu",
+    "empty": "Aucune notification pour l'instant."
+  },
   "app": {
     "name": "CyberQuest 365",
     "baseline": "Un lab par jour. 365 quêtes pour maîtriser la cyber, l'IA et le DevSecOps.",

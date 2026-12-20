@@ -4,6 +4,7 @@ import { prisma } from '../config/prisma.js';
 import { requireAuth, type AuthRequest } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import { AppError, Errors, isUniqueViolation } from '../utils/errors.js';
+import { notifyUser } from '../utils/notify.js';
 
 const router = Router();
 
@@ -85,11 +86,32 @@ router.post('/', validate(inviteBody), async (req: AuthRequest, res, next) => {
     if (existing?.status === 'ACCEPTED') return next(Errors.conflict('error.alreadyFriends'));
     if (existing && existing.requesterId === me) return next(Errors.conflict('error.requestPending'));
     if (existing) {
+      // target had already invited me — this accepts it
       await prisma.friendship.update({ where: { id: existing.id }, data: { status: 'ACCEPTED' } });
+
+      const me_ = await prisma.user.findUnique({ where: { id: me }, select: publicUser });
+      await notifyUser({
+        userId: target.id,
+        type: 'friend_accepted',
+        title: 'Demande acceptée',
+        body: `${me_?.pseudo ?? 'Un joueur'} a accepté ta demande d'ami`,
+        url: '/profile',
+      });
+
       return res.json({ status: 'accepted', user: target });
     }
 
     await prisma.friendship.create({ data: { requesterId: me, addresseeId: target.id } });
+
+    const me_ = await prisma.user.findUnique({ where: { id: me }, select: publicUser });
+    await notifyUser({
+      userId: target.id,
+      type: 'friend_request',
+      title: 'Nouvelle demande d\'ami',
+      body: `${me_?.pseudo ?? 'Un joueur'} veut devenir ton ami`,
+      url: '/profile',
+    });
+
     res.status(201).json({ status: 'pending', user: target });
   } catch (e) {
     if (isUniqueViolation(e)) return next(Errors.conflict('error.requestPending'));
@@ -100,11 +122,23 @@ router.post('/', validate(inviteBody), async (req: AuthRequest, res, next) => {
 /** POST /api/friends/:id/accept — accept an incoming request */
 router.post('/:id/accept', async (req: AuthRequest, res, next) => {
   try {
-    const { count } = await prisma.friendship.updateMany({
-      where: { id: req.params.id as string, addresseeId: req.user!.sub, status: 'PENDING' },
-      data: { status: 'ACCEPTED' },
+    const me = req.user!.sub;
+    const friendship = await prisma.friendship.findFirst({
+      where: { id: req.params.id as string, addresseeId: me, status: 'PENDING' },
     });
-    if (!count) return next(Errors.notFound('friendship'));
+    if (!friendship) return next(Errors.notFound('friendship'));
+
+    await prisma.friendship.update({ where: { id: friendship.id }, data: { status: 'ACCEPTED' } });
+
+    const me_ = await prisma.user.findUnique({ where: { id: me }, select: publicUser });
+    await notifyUser({
+      userId: friendship.requesterId,
+      type: 'friend_accepted',
+      title: 'Demande acceptée',
+      body: `${me_?.pseudo ?? 'Un joueur'} a accepté ta demande d'ami`,
+      url: '/profile',
+    });
+
     res.json({ ok: true });
   } catch (e) {
     next(e);

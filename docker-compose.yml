@@ -20,6 +20,9 @@ services:
       dockerfile: apps/api/Dockerfile
     restart: unless-stopped
     environment:
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-mailto:Desire2kaffo@gmail.com}
       DATABASE_URL: ${DATABASE_URL:-postgresql://cq365:UN_MOT_DE_PASSE_TRES_FORT_ICI@db:5432/cyberquest365?schema=public}
       NODE_ENV: ${NODE_ENV:-production}
       PORT: 3000
