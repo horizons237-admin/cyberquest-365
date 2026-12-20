@@ -1,10 +1,14 @@
-import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, ExternalLink, Lightbulb, RotateCw, Timer, Trophy } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../context/I18nContext';
 import * as api from '../api/client';
 import type { Lab } from '../types';
+
+function displayId(id: string): string {
+  return id.replace(/-(\d{2})$/, '/$1');
+}
 
 function apiErrorKey(error: unknown): string | undefined {
   return (error as Error & { apiError?: { messageKey: string } })?.apiError?.messageKey;
@@ -32,10 +36,19 @@ function Section({ title, icon, children }: { title: string; icon?: React.ReactN
 }
 
 export function QuestPage() {
-  const { id = '' } = useParams<{ id: string }>();
+  const params = useParams<{ id: string }>();
+  const id = (() => {
+    const raw = params.id ?? '';
+    try {
+      return decodeURIComponent(raw);
+    } catch {
+      return raw;
+    }
+  })();
   const { user, refreshMe } = useAuth();
   const { t, locale } = useI18n();
   const now = useNow();
+  const flagInputRef = useRef<HTMLInputElement>(null);
 
   const [lab, setLab] = useState<Lab | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -43,8 +56,10 @@ export function QuestPage() {
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
   const [frameKey, setFrameKey] = useState(0);
+  const [flagFromSandbox, setFlagFromSandbox] = useState(false);
 
   const load = useCallback(async () => {
+    if (!id) return;
     try {
       setLab((await api.fetchLab(id, locale)).lab);
       setLoadError(null);
@@ -56,6 +71,28 @@ export function QuestPage() {
   useEffect(() => {
     void load();
   }, [load, user?.id]);
+
+  useEffect(() => {
+    function onMessage(ev: MessageEvent) {
+      const data = ev.data as { type?: string; flag?: string } | null;
+      if (!data || data.type !== 'cq365-flag' || typeof data.flag !== 'string') return;
+      if (!/^CQ365\{[0-9a-f]{24}\}$/i.test(data.flag)) return;
+      setFlag(data.flag);
+      setFlagFromSandbox(true);
+      setFeedback({
+        kind: 'ok',
+        text:
+          locale === 'fr'
+            ? 'Flag récupéré depuis le sandbox — clique sur Valider pour enregistrer la quête.'
+            : locale === 'de'
+              ? 'Flag aus der Sandbox übernommen — auf Einreichen klicken, um die Quest zu speichern.'
+              : 'Flag captured from the sandbox — click Submit to complete the quest.',
+      });
+      requestAnimationFrame(() => flagInputRef.current?.focus());
+    }
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [locale]);
 
   if (loadError) {
     return (
@@ -107,6 +144,7 @@ export function QuestPage() {
         text: `${t('quest.solved', { score: submission.score, xp: submission.xpEarned })}${submission.sameDay ? ` · ${t('quest.sameDayEarned')}` : ''}`,
       });
       setFlag('');
+      setFlagFromSandbox(false);
       await Promise.all([refreshMe(), load()]);
     } catch (error) {
       setFeedback({ kind: 'err', text: t(apiErrorKey(error) ?? 'error.internal') });
@@ -123,7 +161,8 @@ export function QuestPage() {
 
       <header className="rounded-2xl border border-slate-800 bg-cq-panel p-5 sm:p-6">
         <p className="font-mono text-xs text-slate-400">
-          {lab.id} · {t('quest.day', { n: lab.dayOfYear })} · {t(`category.${lab.category}`)} · {t('calendar.difficulty')} {lab.difficulty}/5
+          {displayId(lab.id)} · {t('quest.day', { n: lab.dayOfYear })} · {t(`category.${lab.category}`)} ·{' '}
+          {t('calendar.difficulty')} {lab.difficulty}/5
         </p>
         <h1 className="mt-1 font-display text-2xl font-bold text-slate-100 sm:text-3xl">{lab.title}</h1>
         {lab.description && <p className="mt-3 text-slate-300">{lab.description}</p>}
@@ -231,14 +270,27 @@ export function QuestPage() {
 
       {lab.playable && user && !solved && (
         <Section title={t('quest.flag')}>
+          {flagFromSandbox && (
+            <p className="mb-3 rounded-lg border border-emerald-800 bg-emerald-950/50 px-3 py-2 text-sm text-emerald-300">
+              {locale === 'fr'
+                ? 'Flag prérempli depuis le sandbox — valide pour gagner les XP.'
+                : locale === 'de'
+                  ? 'Flag aus der Sandbox vorausgefüllt — einreichen, um XP zu erhalten.'
+                  : 'Flag pre-filled from the sandbox — submit to earn XP.'}
+            </p>
+          )}
           <form onSubmit={onSubmit} className="flex flex-wrap gap-3">
             <label htmlFor="flag" className="sr-only">
               {t('quest.flag')}
             </label>
             <input
               id="flag"
+              ref={flagInputRef}
               value={flag}
-              onChange={(e) => setFlag(e.target.value)}
+              onChange={(e) => {
+                setFlag(e.target.value);
+                setFlagFromSandbox(false);
+              }}
               placeholder="CQ365{…}"
               autoComplete="off"
               spellCheck={false}
@@ -258,7 +310,9 @@ export function QuestPage() {
       {feedback && (
         <p
           role={feedback.kind === 'err' ? 'alert' : 'status'}
-          className={`rounded-xl px-4 py-3 text-sm ${feedback.kind === 'err' ? 'bg-red-950 text-red-300' : 'bg-emerald-950 text-emerald-300'}`}
+          className={`rounded-xl px-4 py-3 text-sm ${
+            feedback.kind === 'err' ? 'bg-red-950 text-red-300' : 'bg-emerald-950 text-emerald-300'
+          }`}
         >
           {feedback.text}
         </p>

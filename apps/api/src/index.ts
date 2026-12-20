@@ -14,13 +14,16 @@ import leaderboardRoutes from './routes/leaderboard.js';
 import adminRoutes from './routes/admin.js';
 import friendsRoutes from './routes/friends.js';
 import verifyRoutes from './routes/verify.js';
+import pushRoutes from './routes/push.js';
 import { meAvatarRouter, avatarsRouter } from './routes/avatars.js';
 import { startCrons } from './cron/index.js';
 import { GRADES } from './utils/grades.js';
 import { seasonInfo } from './utils/season.js';
 import sandboxRoutes from './routes/sandbox.js';
+import { initPush } from './utils/push.js';
 
 const app = express();
+app.set('trust proxy', 1);
 
 app.use(helmet());
 app.use(
@@ -63,14 +66,6 @@ const submitLimiter = rateLimit({
   message: { error: { code: 'RATE_LIMITED', messageKey: 'error.rateLimited' } },
 });
 
-const adminLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 60,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: { error: { code: 'RATE_LIMITED', messageKey: 'error.rateLimited' } },
-});
-
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok', service: 'CyberQuest 365 API', ts: new Date().toISOString() });
 });
@@ -92,7 +87,8 @@ app.use('/api/sandbox/:token', sandboxRoutes);
 app.use('/api/friends', friendsRoutes);
 app.use('/api/verify', verifyRoutes);
 app.use('/api/leaderboard', leaderboardRoutes);
-app.use('/api/admin', adminLimiter, adminRoutes);
+app.use('/api/admin', adminRoutes);
+app.use('/api/push', pushRoutes);
 
 app.use((_req, res) => {
   res.status(404).json({ error: { code: 'NOT_FOUND', messageKey: 'error.notFound' } });
@@ -101,6 +97,7 @@ app.use((_req, res) => {
 app.use(errorHandler);
 
 if (process.env.NODE_ENV !== 'test') {
+  initPush();
   startCrons();
   app.listen(env.PORT, () => {
     logger.info(`CyberQuest 365 API listening on :${env.PORT}`);

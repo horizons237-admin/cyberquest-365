@@ -99,11 +99,39 @@ body{font-family:system-ui,sans-serif;margin:0;background:#f8fafc;color:#0f172a}
 input,select,button,textarea{font:inherit;padding:8px 10px;border-radius:8px;border:1px solid #c3cbd9}
 button{background:#047857;color:#fff;border-color:#047857;cursor:pointer}
 code,pre{background:#eef1f6;border-radius:6px;padding:2px 6px}pre{padding:10px;overflow:auto}
-.ok{color:#047857;font-weight:600}.err{color:#b91c1c}.flag{font-family:monospace;background:#e3f5ee;padding:10px;border-radius:8px;display:inline-block}
+.ok{color:#047857;font-weight:600}.err{color:#b91c1c}
+.flag-wrap{margin:14px 0;padding:14px;border-radius:12px;background:#ecfdf5;border:2px solid #34d399}
+.flag{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px;font-weight:700;color:#065f46;word-break:break-all;user-select:all}
+.flag-hint{margin:8px 0 0;font-size:13px;color:#047857}
 a{color:#047857}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #e2e6ee;padding:6px;text-align:left}
 </style></head><body><div class="bar"><span><b>CyberQuest sandbox</b> · ${esc(app)}</span><span>training target — attack freely</span></div><main>${body}</main></body></html>`;
 }
 
+/**
+ * Show the personal flag prominently and notify the parent quest page so the
+ * submit field can be auto-filled (iframe cannot touch the outer form directly).
+ */
 export function flagBox(flag: string): string {
-  return `<p class="ok">Well done! Your flag:</p><p class="flag">${esc(flag)}</p>`;
+  const f = esc(flag);
+  const jsFlag = JSON.stringify(flag);
+  return `<div class="flag-wrap" role="status">
+<p class="ok">✓ Flag trouvé — copie-le sous le sandbox pour valider la quête :</p>
+<p class="flag" id="cq-flag">${f}</p>
+<p class="flag-hint">Flag found — paste it in “Submit your flag” below the sandbox.</p>
+</div>
+<script>
+(function(){
+  var flag = ${jsFlag};
+  try { parent.postMessage({ type: 'cq365-flag', flag: flag }, '*'); } catch (e) {}
+  var el = document.getElementById('cq-flag');
+  if (el && navigator.clipboard && navigator.clipboard.writeText) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = 'Copy flag';
+    b.style.marginTop = '8px';
+    b.onclick = function () { navigator.clipboard.writeText(flag); b.textContent = 'Copied'; };
+    el.parentNode.appendChild(b);
+  }
+})();
+</script>`;
 }

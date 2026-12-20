@@ -1,0 +1,22 @@
+# msmtp config for CyberQuest 365 TLS alerts → Desire2kaffo@gmail.com
+# Install:  sudo apt-get install -y msmtp msmtp-mta mailutils
+# Copy:     sudo cp scripts/msmtp.rc.example /etc/msmtprc && sudo chmod 600 /etc/msmtprc
+#
+# Gmail: use an App Password (Google Account → Security → 2FA → App passwords).
+# Do NOT put your normal Gmail password here.
+
+defaults
+auth           on
+tls            on
+tls_starttls   on
+tls_trust_file /etc/ssl/certs/ca-certificates.crt
+logfile        /var/log/msmtp.log
+
+account        gmail
+host           smtp.gmail.com
+port           587
+from           Desire2kaffo@gmail.com
+user           Desire2kaffo@gmail.com
+password       YOUR_GMAIL_APP_PASSWORD
+
+account default : gmail

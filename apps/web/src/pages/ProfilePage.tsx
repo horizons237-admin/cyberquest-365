@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../context/I18nContext';
 import { GradesLadder } from '../components/GradesLadder';
 import { FriendsCard } from '../components/FriendsCard';
+import { usePushNotifications } from '../hooks/usePushNotifications';
 import * as api from '../api/client';
 import { toSquareAvatar } from '../utils/image';
 import type { GradeId } from '../types';
@@ -52,8 +53,9 @@ const saveBtnCls =
 
 export function ProfilePage() {
   const { user, stats, loading, refreshMe, logout } = useAuth();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const navigate = useNavigate();
+  const push = usePushNotifications(!!user);
 
   const [pseudo, setPseudo] = useState('');
   const [certName, setCertName] = useState('');
@@ -62,6 +64,7 @@ export function ProfilePage() {
   const [pseudoFb, setPseudoFb] = useState<Feedback>(null);
   const [certFb, setCertFb] = useState<Feedback>(null);
   const [remindersFb, setRemindersFb] = useState<Feedback>(null);
+  const [pushFb, setPushFb] = useState<Feedback>(null);
   const [deleteFb, setDeleteFb] = useState<Feedback>(null);
   const [avatarBusy, setAvatarBusy] = useState(false);
   const [avatarFb, setAvatarFb] = useState<string | null>(null);
@@ -173,6 +176,51 @@ export function ProfilePage() {
     }
   }
 
+  async function onTogglePush() {
+    setPushFb(null);
+    if (push.subscribed) {
+      const ok = await push.unsubscribe();
+      setPushFb(
+        ok
+          ? {
+              kind: 'ok',
+              text:
+                locale === 'fr'
+                  ? 'Notifications désactivées.'
+                  : locale === 'de'
+                    ? 'Benachrichtigungen deaktiviert.'
+                    : 'Notifications disabled.',
+            }
+          : { kind: 'err', text: t('error.internal') }
+      );
+    } else {
+      const ok = await push.subscribe();
+      setPushFb(
+        ok
+          ? {
+              kind: 'ok',
+              text:
+                locale === 'fr'
+                  ? 'Notifications activées — tu seras alerté à chaque nouvelle quête (00:00 UTC).'
+                  : locale === 'de'
+                    ? 'Benachrichtigungen aktiv — Hinweis bei neuer Quest (00:00 UTC).'
+                    : 'Notifications on — you will be alerted for each new quest (00:00 UTC).',
+            }
+          : {
+              kind: 'err',
+              text:
+                push.error === 'denied'
+                  ? locale === 'fr'
+                    ? 'Permission refusée par le navigateur.'
+                    : locale === 'de'
+                      ? 'Berechtigung vom Browser verweigert.'
+                      : 'Permission denied by the browser.'
+                  : t('error.internal'),
+            }
+      );
+    }
+  }
+
   const hasUploadedAvatar = !!me.avatarUrl?.startsWith('/api/avatars/');
   const pseudoUnchanged = pseudo.trim() === me.pseudo;
   const certUnchanged = certName.trim() === (me.certificateName ?? '') || !certName.trim();
@@ -180,7 +228,6 @@ export function ProfilePage() {
 
   return (
     <div className="mx-auto grid max-w-5xl items-start gap-6 pb-8 lg:grid-cols-[360px_1fr]">
-      {/* Side column: identity + grades */}
       <div className="space-y-6">
         <Card>
           <div className="mb-5 flex items-center gap-4">
@@ -256,7 +303,7 @@ export function ProfilePage() {
             </div>
             <div className="rounded-xl bg-slate-900/90 px-3 py-3">
               <p className="font-mono text-xl font-semibold text-slate-100">{avgScore ?? 0}</p>
-              <p className="mt-0.5 text-xs text-slate-500">{t('profile.avgScore')}</p>
+              <p className="mt-0.5 text-xs text-slate-400">{t('profile.avgScore')}</p>
             </div>
           </div>
 
@@ -280,7 +327,6 @@ export function ProfilePage() {
         <GradesLadder currentId={gradeId} totalXp={totalXp} />
       </div>
 
-      {/* Main column: friends + settings + danger zone */}
       <div className="space-y-6">
         <FriendsCard myPseudo={me.pseudo} />
 
@@ -343,6 +389,34 @@ export function ProfilePage() {
             </span>
           </label>
           <FeedbackLine value={remindersFb} />
+
+          {/* Web Push */}
+          <label className="mt-5 flex cursor-pointer items-start gap-3">
+            <input
+              type="checkbox"
+              checked={push.subscribed}
+              disabled={push.busy || push.permission === 'unsupported' || push.error === 'disabled'}
+              onChange={() => void onTogglePush()}
+              className="mt-1 h-4 w-4 shrink-0 accent-emerald-500"
+            />
+            <span>
+              <strong className="block text-sm font-semibold text-slate-200">
+                {locale === 'fr'
+                  ? 'Notifications push'
+                  : locale === 'de'
+                    ? 'Push-Benachrichtigungen'
+                    : 'Push notifications'}
+              </strong>
+              <span className="text-sm text-slate-400">
+                {locale === 'fr'
+                  ? 'Alerte navigateur à chaque nouvelle quête (00:00 UTC). HTTPS requis.'
+                  : locale === 'de'
+                    ? 'Browser-Hinweis bei neuer Quest (00:00 UTC). HTTPS erforderlich.'
+                    : 'Browser alert for each new quest (00:00 UTC). HTTPS required.'}
+              </span>
+            </span>
+          </label>
+          <FeedbackLine value={pushFb} />
         </Card>
 
         <Card title={t('profile.deleteTitle')} danger>

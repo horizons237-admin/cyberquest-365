@@ -1,12 +1,13 @@
 /**
  * CyberQuest 365 — Cron jobs
- * - 00:00 UTC daily : log unlock of today's labs + refresh monthly aggregates
+ * - 00:00 UTC daily : log unlock of today's labs + refresh monthly aggregates + web push
  * - End of month    : freeze ranks + prepare variation baseline
  */
 import cron from 'node-cron';
 import { prisma } from '../config/prisma.js';
 import { logger } from '../config/logger.js';
 import { runSeasonResetIfDue } from '../utils/season.js';
+import { sendPushToAll } from '../utils/push.js';
 
 export async function recomputeRanks(year: number, month: number): Promise<number> {
   const rows = await prisma.monthlyScore.findMany({
@@ -46,6 +47,20 @@ async function dailyUnlockJob() {
 
   const updated = await recomputeRanks(utcYear, utcMonth);
   logger.info({ year: utcYear, month: utcMonth, updated }, 'Monthly ranks refreshed');
+
+  if (unlocking.length > 0) {
+    const primary = unlocking[0];
+    const result = await sendPushToAll({
+      title: 'CyberQuest 365',
+      body:
+        unlocking.length === 1
+          ? `Nouvelle quête : ${primary.title}`
+          : `${unlocking.length} quêtes viennent de s'ouvrir — à toi de jouer !`,
+      url: primary ? `/quest/${encodeURIComponent(primary.id)}` : '/',
+      tag: `daily-${utcYear}-${utcMonth}-${utcDate}`,
+    });
+    logger.info(result, 'Daily unlock push sent');
+  }
 }
 
 async function monthlyFreezeJob() {

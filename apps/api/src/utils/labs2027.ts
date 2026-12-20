@@ -1,5 +1,8 @@
 /**
  * CyberQuest 365 — generate 365 labs for year 2027 (curriculum)
+ * Lab ids (DB/URL-safe): YYYYQDDD-MM  e.g. 2026Q020-12
+ * Display form:          YYYYQDDD/MM  e.g. 2026Q020/12
+ * Test phase: one quest per calendar day from testDailyFrom through Dec 31.
  */
 import { createHash, createHmac } from 'crypto';
 import type { Category } from '@prisma/client';
@@ -24,6 +27,21 @@ export type LabSeedRow = {
 };
 
 const YEAR = 2027;
+
+/**
+ * Stable primary key — no slash (URL / nginx safe).
+ * Example: year=2026, month=12, day=20 → "2026Q020-12"
+ */
+export function formatLabId(year: number, month: number, dayOfMonth: number): string {
+  const ddd = String(dayOfMonth).padStart(3, '0');
+  const mm = String(month).padStart(2, '0');
+  return `${year}Q${ddd}-${mm}`;
+}
+
+/** UI label: 2026Q020-12 → 2026Q020/12 */
+export function displayLabId(id: string): string {
+  return id.replace(/-(\d{2})$/, '/$1');
+}
 
 const STEMS: Record<Category, string[]> = {
   WEB: [
@@ -115,7 +133,6 @@ const MONTH: Record<number, { theme: string; cat: Category }> = {
   12: { theme: 'Synthese expert', cat: 'AUTRES' },
 };
 
-/** Unguessable per-lab flag derived from a server-only secret (FLAG_SECRET). */
 export function labFlag(labId: string, secret: string): string {
   const mac = createHmac('sha256', secret).update(labId.toUpperCase()).digest('hex').slice(0, 32);
   return `CQ365{${mac}}`;
@@ -156,7 +173,23 @@ function theoryFor(title: string, theme: string, category: Category, difficulty:
   ].join('\n');
 }
 
-export function generateLabs2027(options: { previewUnlockCount?: number } = {}): LabSeedRow[] {
+function utcMidnight(y: number, m: number, d: number): Date {
+  return new Date(Date.UTC(y, m - 1, d, 0, 0, 0));
+}
+
+function daysBetweenUtc(a: Date, b: Date): number {
+  const ms =
+    utcMidnight(b.getUTCFullYear(), b.getUTCMonth() + 1, b.getUTCDate()).getTime() -
+    utcMidnight(a.getUTCFullYear(), a.getUTCMonth() + 1, a.getUTCDate()).getTime();
+  return Math.round(ms / 86400000);
+}
+
+export type GenerateLabsOptions = {
+  previewUnlockCount?: number;
+  testDailyFrom?: Date;
+};
+
+export function generateLabs2027(options: GenerateLabsOptions = {}): LabSeedRow[] {
   const daysIn = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).getUTCDate();
   const cats = Object.keys(STEMS) as Category[];
   const used = new Set<string>();
@@ -164,6 +197,16 @@ export function generateLabs2027(options: { previewUnlockCount?: number } = {}):
   let doy = 0;
   const preview = options.previewUnlockCount ?? 0;
   const now = new Date();
+
+  const testFrom = options.testDailyFrom
+    ? utcMidnight(
+        options.testDailyFrom.getUTCFullYear(),
+        options.testDailyFrom.getUTCMonth() + 1,
+        options.testDailyFrom.getUTCDate()
+      )
+    : null;
+  const testYearEnd = testFrom ? utcMidnight(testFrom.getUTCFullYear(), 12, 31) : null;
+  const testDays = testFrom && testYearEnd ? daysBetweenUtc(testFrom, testYearEnd) + 1 : 0;
 
   for (let month = 1; month <= 12; month++) {
     const meta = MONTH[month];
@@ -177,14 +220,19 @@ export function generateLabs2027(options: { previewUnlockCount?: number } = {}):
       for (let k = 0; k < bank.length * 3; k++) {
         let candidate = bank[(doy - 1 + k) % bank.length];
         if (k >= bank.length) {
-          candidate = candidate + ' — jour ' + String(dom).padStart(2, '0') + '/' + String(month).padStart(2, '0');
+          candidate =
+            candidate +
+            ' — jour ' +
+            String(dom).padStart(2, '0') +
+            '/' +
+            String(month).padStart(2, '0');
         }
         if (!used.has(candidate)) {
           title = candidate;
           break;
         }
       }
-      if (!title) title = bank[0] + ' — Q' + String(doy).padStart(3, '0');
+      if (!title) title = bank[0] + ' — doy ' + String(doy).padStart(3, '0');
       used.add(title);
 
       let difficulty = 1 + Math.floor((month - 1) / 3);
@@ -193,21 +241,31 @@ export function generateLabs2027(options: { previewUnlockCount?: number } = {}):
       difficulty = Math.max(1, Math.min(5, difficulty));
 
       const xp = 100 + Math.floor((doy * 400) / 365) + difficulty * 20 + (dom >= 28 ? 50 : 0);
-      let unlockAt = new Date(Date.UTC(YEAR, month - 1, dom, 0, 0, 0));
-      if (preview > 0 && doy <= preview) {
+
+      let unlockAt = utcMidnight(YEAR, month, dom);
+      let calMonth = month;
+      let calDom = dom;
+      let idYear = YEAR;
+
+      if (testFrom && doy <= testDays) {
+        unlockAt = new Date(testFrom.getTime() + (doy - 1) * 86400000);
+        calMonth = unlockAt.getUTCMonth() + 1;
+        calDom = unlockAt.getUTCDate();
+        idYear = unlockAt.getUTCFullYear();
+      } else if (preview > 0 && doy <= preview) {
         unlockAt = new Date(now.getTime() - (preview - doy) * 86400000);
       }
 
-      const id = 'Q' + String(doy).padStart(3, '0');
+      const id = formatLabId(idYear, calMonth, calDom);
       const scheduled = scheduledChallenge(month, dom);
+
       if (scheduled) {
-        // Playable challenge: content comes from the template, flags are per player.
         const v = scheduled.template.variants[scheduled.variant];
         labs.push({
           id,
           dayOfYear: doy,
-          month,
-          dayOfMonth: dom,
+          month: calMonth,
+          dayOfMonth: calDom,
           title: v.title.en,
           description: v.brief.en,
           category: scheduled.template.category,
@@ -222,12 +280,12 @@ export function generateLabs2027(options: { previewUnlockCount?: number } = {}):
         });
         continue;
       }
-      // No published challenge yet: the quest is shown as "coming soon" and cannot be submitted.
+
       labs.push({
         id,
         dayOfYear: doy,
-        month,
-        dayOfMonth: dom,
+        month: calMonth,
+        dayOfMonth: calDom,
         title,
         description: meta.theme + '. Scenario controle pour apprendre "' + title + '".',
         category: cat,
@@ -242,10 +300,10 @@ export function generateLabs2027(options: { previewUnlockCount?: number } = {}):
       });
     }
   }
+
   return labs;
 }
 
-/** Prisma create payload for a generated row (shared by the admin reseed and the season reset). */
 export function toLabData(r: LabSeedRow) {
   return {
     id: r.id,
