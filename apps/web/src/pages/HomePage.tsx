@@ -63,8 +63,6 @@ function useToday() {
   return { data, reload, tick };
 }
 
-/* ----------------------------- Logged-out landing ----------------------------- */
-
 function Landing({ data, reload }: { data: TodayResponse | null; reload: () => void }) {
   const { t } = useI18n();
   const season = data?.season;
@@ -162,7 +160,6 @@ function Landing({ data, reload }: { data: TodayResponse | null; reload: () => v
   );
 }
 
-/** Small day grid: open days green, upcoming days grey — always current UTC month. */
 function MiniGrid() {
   const { locale } = useI18n();
   const month = new Date().getUTCMonth() + 1;
@@ -188,8 +185,6 @@ function MiniGrid() {
     </div>
   );
 }
-
-/* ----------------------------- Logged-in dashboard ----------------------------- */
 
 function TodayHero({ data, reload }: { data: TodayResponse; reload: () => void }) {
   const { t } = useI18n();
@@ -217,7 +212,10 @@ function TodayHero({ data, reload }: { data: TodayResponse; reload: () => void }
             </h1>
             <p className="mb-5 max-w-xl text-slate-300">{q.isToday ? t('home.todayText') : q.description}</p>
             <div className="flex flex-wrap items-center gap-3">
-              <Link to={`/quest/${q.id}`} className="rounded-xl bg-emerald-600 px-5 py-3 text-sm font-bold text-white hover:bg-emerald-700">
+              <Link
+                to={`/quest/${encodeURIComponent(q.id)}`}
+                className="rounded-xl bg-emerald-600 px-5 py-3 text-sm font-bold text-white hover:bg-emerald-700"
+              >
                 {q.state === 'completed' ? t('home.review') : t('home.startQuest')} →
               </Link>
               {q.playable && q.state !== 'completed' && (
@@ -393,7 +391,6 @@ function MiniLeaderboard({ refreshKey }: { refreshKey: number }) {
 
 function Dashboard({ data, reload, tick }: { data: TodayResponse | null; reload: () => void; tick: number }) {
   const { t } = useI18n();
-  // Always open on the real current month (UTC) — test phase lives in December 2026, not January.
   const initialMonth = new Date().getUTCMonth() + 1;
   const year = data ? new Date(data.season.start).getUTCFullYear() : 2027;
   return (
