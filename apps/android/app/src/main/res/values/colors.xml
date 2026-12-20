@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="cq_green">#10B981</color>
+    <color name="cq_green_dark">#059669</color>
+    <color name="cq_dark">#0F172A</color>
+    <color name="cq_darker">#020617</color>
+    <color name="cq_slate">#1E293B</color>
+    <color name="white">#FFFFFF</color>
+    <color name="black">#000000</color>
+</resources>
