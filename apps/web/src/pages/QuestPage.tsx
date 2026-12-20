@@ -6,6 +6,10 @@ import { useI18n } from '../context/I18nContext';
 import * as api from '../api/client';
 import type { Lab } from '../types';
 
+function displayId(id: string): string {
+  return id.replace(/-(\d{2})$/, '/$1');
+}
+
 function apiErrorKey(error: unknown): string | undefined {
   return (error as Error & { apiError?: { messageKey: string } })?.apiError?.messageKey;
 }
@@ -33,7 +37,6 @@ function Section({ title, icon, children }: { title: string; icon?: React.ReactN
 
 export function QuestPage() {
   const params = useParams<{ id: string }>();
-  // Support ids like 2026Q020/12 (encoded as %2F in the URL)
   const id = (() => {
     const raw = params.id ?? '';
     try {
@@ -158,8 +161,8 @@ export function QuestPage() {
 
       <header className="rounded-2xl border border-slate-800 bg-cq-panel p-5 sm:p-6">
         <p className="font-mono text-xs text-slate-400">
-          {lab.id} · {t('quest.day', { n: lab.dayOfYear })} · {t(`category.${lab.category}`)} · {t('calendar.difficulty')}{' '}
-          {lab.difficulty}/5
+          {displayId(lab.id)} · {t('quest.day', { n: lab.dayOfYear })} · {t(`category.${lab.category}`)} ·{' '}
+          {t('calendar.difficulty')} {lab.difficulty}/5
         </p>
         <h1 className="mt-1 font-display text-2xl font-bold text-slate-100 sm:text-3xl">{lab.title}</h1>
         {lab.description && <p className="mt-3 text-slate-300">{lab.description}</p>}

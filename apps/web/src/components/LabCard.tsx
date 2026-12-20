@@ -5,6 +5,11 @@ import type { Lab } from '../types';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+/** DB id 2026Q020-12 → display 2026Q020/12 */
+function displayId(id: string): string {
+  return id.replace(/-(\d{2})$/, '/$1');
+}
+
 export const CATEGORY_TEXT: Record<string, string> = {
   WEB: 'text-emerald-400',
   IA_LLM: 'text-blue-400',
@@ -45,7 +50,6 @@ function Difficulty({ lab, muted }: { lab: Lab; muted: boolean }) {
   );
 }
 
-/** Calendar tile in the geek-advent style: a link for open quests, a dashed placeholder for locked ones. */
 export function LabCard({ lab }: { lab: Lab }) {
   const { t, locale } = useI18n();
   const isLocked = lab.state === 'locked';
@@ -59,11 +63,12 @@ export function LabCard({ lab }: { lab: Lab }) {
     minute: '2-digit',
     timeZone: 'UTC',
   });
+  const label = displayId(lab.id);
 
   const body = (
     <>
       <div className="mb-2 flex items-center justify-between gap-2">
-        <span className="font-mono text-xs text-slate-500">{lab.id}</span>
+        <span className="font-mono text-xs text-slate-500">{label}</span>
         {isLocked ? (
           <Lock className="h-3.5 w-3.5 text-slate-500" aria-label={t('calendar.locked')} />
         ) : isToday ? (
@@ -112,11 +117,10 @@ export function LabCard({ lab }: { lab: Lab }) {
   if (isLocked) {
     return <div className={`${base} border-dashed border-slate-700 bg-slate-900`}>{body}</div>;
   }
-  // encodeURIComponent so ids like 2026Q020/12 stay a single URL segment
   return (
     <Link
       to={`/quest/${encodeURIComponent(lab.id)}`}
-      aria-label={`${lab.id} — ${lab.title}`}
+      aria-label={`${label} — ${lab.title}`}
       className={`${base} bg-cq-panel hover:border-emerald-600 ${
         isToday ? 'border-emerald-600 ring-1 ring-emerald-600' : isDone ? 'border-emerald-800' : 'border-slate-800'
       }`}

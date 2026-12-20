@@ -1,9 +1,8 @@
 /**
  * CyberQuest 365 — generate 365 labs for year 2027 (curriculum)
- * Lab ids: YYYYQDDD/MM — e.g. 19 Dec 2026 → 2026Q019/12, 20 Dec → 2026Q020/12.
- * During the 2026 test phase, early days unlock one-per-day until Dec 31 and are
- * placed on the calendar at their real unlock date.
- * SEASON_RESET rebuilds the calendar with real 2027 unlock dates and XP.
+ * Lab ids (DB/URL-safe): YYYYQDDD-MM  e.g. 2026Q020-12
+ * Display form:          YYYYQDDD/MM  e.g. 2026Q020/12
+ * Test phase: one quest per calendar day from testDailyFrom through Dec 31.
  */
 import { createHash, createHmac } from 'crypto';
 import type { Category } from '@prisma/client';
@@ -29,11 +28,19 @@ export type LabSeedRow = {
 
 const YEAR = 2027;
 
-/** Lab id: YYYYQDDD/MM (day-of-month 3 digits, month 2 digits). */
+/**
+ * Stable primary key — no slash (URL / nginx safe).
+ * Example: year=2026, month=12, day=20 → "2026Q020-12"
+ */
 export function formatLabId(year: number, month: number, dayOfMonth: number): string {
   const ddd = String(dayOfMonth).padStart(3, '0');
   const mm = String(month).padStart(2, '0');
-  return `${year}Q${ddd}/${mm}`;
+  return `${year}Q${ddd}-${mm}`;
+}
+
+/** UI label: 2026Q020-12 → 2026Q020/12 */
+export function displayLabId(id: string): string {
+  return id.replace(/-(\d{2})$/, '/$1');
 }
 
 const STEMS: Record<Category, string[]> = {
@@ -126,7 +133,6 @@ const MONTH: Record<number, { theme: string; cat: Category }> = {
   12: { theme: 'Synthese expert', cat: 'AUTRES' },
 };
 
-/** Unguessable per-lab flag derived from a server-only secret (FLAG_SECRET). */
 export function labFlag(labId: string, secret: string): string {
   const mac = createHmac('sha256', secret).update(labId.toUpperCase()).digest('hex').slice(0, 32);
   return `CQ365{${mac}}`;
