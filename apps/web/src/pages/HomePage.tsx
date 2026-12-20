@@ -112,7 +112,7 @@ function Landing({ data, reload }: { data: TodayResponse | null; reload: () => v
               onDone={reload}
             />
           )}
-          <MiniGrid testPhase={!!season?.testPhase} />
+          <MiniGrid />
         </div>
       </section>
 
@@ -162,10 +162,10 @@ function Landing({ data, reload }: { data: TodayResponse | null; reload: () => v
   );
 }
 
-/** Small day grid like geek-advent's hero: open days green, upcoming days grey. */
-function MiniGrid({ testPhase }: { testPhase: boolean }) {
+/** Small day grid: open days green, upcoming days grey — always current UTC month. */
+function MiniGrid() {
   const { locale } = useI18n();
-  const month = testPhase ? 1 : new Date().getUTCMonth() + 1;
+  const month = new Date().getUTCMonth() + 1;
   const [days, setDays] = useState<{ n: number; open: boolean }[]>([]);
   useEffect(() => {
     api
@@ -253,7 +253,12 @@ function GradeCard() {
   if (!stats) return <div className={`${card} skeleton h-60`} />;
   const missing = stats.xpToNextGrade;
   const min = stats.grade.minXp ?? 0;
-  const pct = stats.grade.id === 'unranked' ? 0 : missing === null ? 100 : Math.min(100, ((stats.totalXp - min) / Math.max(1, stats.totalXp - min + missing)) * 100);
+  const pct =
+    stats.grade.id === 'unranked'
+      ? 0
+      : missing === null
+        ? 100
+        : Math.min(100, ((stats.totalXp - min) / Math.max(1, stats.totalXp - min + missing)) * 100);
   return (
     <div className={`${card} p-5`}>
       <p className="mb-1 text-xs font-semibold uppercase tracking-widest text-slate-400">{t('calendar.yourGrade')}</p>
@@ -261,11 +266,21 @@ function GradeCard() {
         <span className="font-display text-2xl font-bold text-slate-100">{t(stats.grade.labelKey)}</span>
         <span className="font-mono text-sm text-amber-400">{stats.totalXp.toLocaleString()} XP</span>
       </div>
-      <div className="mb-2 h-2 overflow-hidden rounded-full bg-slate-900" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
+      <div
+        className="mb-2 h-2 overflow-hidden rounded-full bg-slate-900"
+        role="progressbar"
+        aria-valuenow={Math.round(pct)}
+        aria-valuemin={0}
+        aria-valuemax={100}
+      >
         <div className="h-full rounded-full bg-emerald-500" style={{ width: `${pct}%` }} />
       </div>
       <p className="mb-4 text-sm text-slate-400">
-        {stats.grade.id === 'unranked' ? t('home.unrankedHint') : missing === null ? t('profile.maxGrade') : t('calendar.xpMissing', { xp: missing.toLocaleString() })}
+        {stats.grade.id === 'unranked'
+          ? t('home.unrankedHint')
+          : missing === null
+            ? t('profile.maxGrade')
+            : t('calendar.xpMissing', { xp: missing.toLocaleString() })}
       </p>
       <div className="grid grid-cols-2 gap-2.5">
         <div className="rounded-xl bg-slate-900 px-3 py-3">
@@ -295,8 +310,20 @@ function MiniLeaderboard({ refreshKey }: { refreshKey: number }) {
       api
         .fetchFriends()
         .then((r) => {
-          const me: Row = { key: 'me', pseudo: user?.pseudo ?? '', avatarUrl: user?.avatarUrl ?? null, xp: stats?.totalXp ?? 0, me: true };
-          const others = r.friends.map((f: Friend) => ({ key: f.id, pseudo: f.pseudo, avatarUrl: f.avatarUrl, xp: f.totalXp, me: false }));
+          const me: Row = {
+            key: 'me',
+            pseudo: user?.pseudo ?? '',
+            avatarUrl: user?.avatarUrl ?? null,
+            xp: stats?.totalXp ?? 0,
+            me: true,
+          };
+          const others = r.friends.map((f: Friend) => ({
+            key: f.id,
+            pseudo: f.pseudo,
+            avatarUrl: f.avatarUrl,
+            xp: f.totalXp,
+            me: false,
+          }));
           setRows([me, ...others].sort((a, b) => b.xp - a.xp));
         })
         .catch(() => setRows([]));
@@ -304,7 +331,15 @@ function MiniLeaderboard({ refreshKey }: { refreshKey: number }) {
       api
         .fetchLeaderboard({ scope: 'all', limit: 5 })
         .then((r) =>
-          setRows(r.entries.map((e: LeaderboardEntry) => ({ key: e.userId, pseudo: e.pseudo, avatarUrl: e.avatarUrl, xp: e.xp, me: e.isCurrentUser })))
+          setRows(
+            r.entries.map((e: LeaderboardEntry) => ({
+              key: e.userId,
+              pseudo: e.pseudo,
+              avatarUrl: e.avatarUrl,
+              xp: e.xp,
+              me: e.isCurrentUser,
+            }))
+          )
         )
         .catch(() => setRows([]));
     }
@@ -341,7 +376,9 @@ function MiniLeaderboard({ refreshKey }: { refreshKey: number }) {
                   {r.pseudo.slice(0, 1).toUpperCase()}
                 </span>
               )}
-              <span className={`min-w-0 flex-1 truncate text-sm ${r.me ? 'font-semibold text-emerald-400' : 'text-slate-200'}`}>{r.pseudo}</span>
+              <span className={`min-w-0 flex-1 truncate text-sm ${r.me ? 'font-semibold text-emerald-400' : 'text-slate-200'}`}>
+                {r.pseudo}
+              </span>
               <span className="font-mono text-xs text-amber-400">{r.xp.toLocaleString()}</span>
             </li>
           ))}
@@ -356,7 +393,8 @@ function MiniLeaderboard({ refreshKey }: { refreshKey: number }) {
 
 function Dashboard({ data, reload, tick }: { data: TodayResponse | null; reload: () => void; tick: number }) {
   const { t } = useI18n();
-  const initialMonth = data?.season.testPhase ? 1 : new Date().getUTCMonth() + 1;
+  // Always open on the real current month (UTC) — test phase lives in December 2026, not January.
+  const initialMonth = new Date().getUTCMonth() + 1;
   const year = data ? new Date(data.season.start).getUTCFullYear() : 2027;
   return (
     <div className="grid items-start gap-7 pb-8 lg:grid-cols-[minmax(0,1fr)_320px]">

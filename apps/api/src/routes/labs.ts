@@ -22,7 +22,7 @@ import {
 } from '../challenges/engine.js';
 import { getTemplate } from '../challenges/registry.js';
 import type { Lang } from '../challenges/types.js';
-import { seasonInfo } from '../utils/season.js';
+import { isTestPhase, seasonInfo, SEASON_START } from '../utils/season.js';
 
 const router = Router();
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -89,9 +89,17 @@ router.get('/', optionalAuth, validate(listQuery, 'query'), async (req: AuthRequ
     const now = new Date();
     const isAdmin = req.user?.role === 'ADMIN';
 
+    // During test phase, only show the test-window labs (unlock before season start),
+    // so December is not mixed with the 2027 curriculum days.
+    const where: Record<string, unknown> = {};
+    if (month) where.month = month;
+    if (isTestPhase(now)) {
+      where.unlockAt = { lt: SEASON_START };
+    }
+
     const labs = await prisma.lab.findMany({
-      where: month ? { month } : undefined,
-      orderBy: { dayOfYear: 'asc' },
+      where,
+      orderBy: [{ unlockAt: 'asc' }, { dayOfMonth: 'asc' }],
       include: req.user ? { submissions: { where: { userId: req.user.sub }, select: subSelect } } : undefined,
     });
 
@@ -112,13 +120,19 @@ router.get('/today', optionalAuth, async (req: AuthRequest, res, next) => {
   try {
     const now = new Date();
     const lang = pickLang(req.query.lang);
+    const testFilter = isTestPhase(now) ? { unlockAt: { lt: SEASON_START } } : {};
     const [latest, upcoming] = await Promise.all([
       prisma.lab.findFirst({
-        where: { unlockAt: { lte: now } },
+        where: { unlockAt: { lte: now }, ...testFilter },
         orderBy: { unlockAt: 'desc' },
         include: req.user ? { submissions: { where: { userId: req.user.sub }, select: subSelect } } : undefined,
       }),
-      prisma.lab.findFirst({ where: { unlockAt: { gt: now } }, orderBy: { unlockAt: 'asc' } }),
+      prisma.lab.findFirst({
+        where: isTestPhase(now)
+          ? { unlockAt: { gt: now, lt: SEASON_START } }
+          : { unlockAt: { gt: now } },
+        orderBy: { unlockAt: 'asc' },
+      }),
     ]);
     const sub = latest ? (latest as typeof latest & { submissions?: SubInfo[] }).submissions?.[0] : undefined;
     res.json({
