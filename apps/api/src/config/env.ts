@@ -29,6 +29,10 @@ const envSchema = z.object({
   /** Google OAuth 2.0 client credentials (empty = Google login disabled). */
   GOOGLE_CLIENT_ID: z.string().default(''),
   GOOGLE_CLIENT_SECRET: z.string().default(''),
+  /** Web Push VAPID keys (empty = push disabled). Generate with: npx web-push generate-vapid-keys */
+  VAPID_PUBLIC_KEY: z.string().default(''),
+  VAPID_PRIVATE_KEY: z.string().default(''),
+  VAPID_SUBJECT: z.string().default('mailto:admin@cyberquest365.horizons237.info'),
 });
 
 const parsed = envSchema.safeParse(process.env);
