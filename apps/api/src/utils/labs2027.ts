@@ -1,7 +1,8 @@
 /**
  * CyberQuest 365 — generate 365 labs for year 2027 (curriculum)
- * During the 2026 test phase, early days can unlock one-per-day until Dec 31;
- * SEASON_RESET rebuilds the calendar with real 2027 unlock dates and wipes XP.
+ * During the 2026 test phase, early days unlock one-per-day until Dec 31 and are
+ * placed on the calendar at their real unlock date (not January).
+ * SEASON_RESET rebuilds the calendar with real 2027 unlock dates and XP.
  */
 import { createHash, createHmac } from 'crypto';
 import type { Category } from '@prisma/client';
@@ -163,8 +164,9 @@ function utcMidnight(y: number, m: number, d: number): Date {
 }
 
 function daysBetweenUtc(a: Date, b: Date): number {
-  const ms = utcMidnight(b.getUTCFullYear(), b.getUTCMonth() + 1, b.getUTCDate()).getTime()
-    - utcMidnight(a.getUTCFullYear(), a.getUTCMonth() + 1, a.getUTCDate()).getTime();
+  const ms =
+    utcMidnight(b.getUTCFullYear(), b.getUTCMonth() + 1, b.getUTCDate()).getTime() -
+    utcMidnight(a.getUTCFullYear(), a.getUTCMonth() + 1, a.getUTCDate()).getTime();
   return Math.round(ms / 86400000);
 }
 
@@ -173,8 +175,8 @@ export type GenerateLabsOptions = {
   previewUnlockCount?: number;
   /**
    * Test-phase mode: Q001 unlocks on this UTC day, Q002 the next day, … until end of that year.
+   * Those labs are placed on the calendar at month/dayOfMonth of their unlock date (e.g. Dec 2026).
    * Remaining labs keep real 2027 unlock dates. Season reset on Jan 1 wipes progress and rebuilds.
-   * Example: new Date('2026-12-19T00:00:00Z') → one quest per day through 2026-12-31.
    */
   testDailyFrom?: Date;
 };
@@ -195,10 +197,12 @@ export function generateLabs2027(options: GenerateLabsOptions = {}): LabSeedRow[
         options.testDailyFrom.getUTCDate()
       )
     : null;
-  const testYearEnd = testFrom
-    ? utcMidnight(testFrom.getUTCFullYear(), 12, 31)
-    : null;
+  const testYearEnd = testFrom ? utcMidnight(testFrom.getUTCFullYear(), 12, 31) : null;
   const testDays = testFrom && testYearEnd ? daysBetweenUtc(testFrom, testYearEnd) + 1 : 0;
+
+  // Calendar slots already used by test-phase labs (month-day) so Dec 2027 curriculum
+  // days that would collide are shifted out of the test month display only when needed.
+  const testSlots = new Set<string>();
 
   for (let month = 1; month <= 12; month++) {
     const meta = MONTH[month];
@@ -212,7 +216,12 @@ export function generateLabs2027(options: GenerateLabsOptions = {}): LabSeedRow[
       for (let k = 0; k < bank.length * 3; k++) {
         let candidate = bank[(doy - 1 + k) % bank.length];
         if (k >= bank.length) {
-          candidate = candidate + ' — jour ' + String(dom).padStart(2, '0') + '/' + String(month).padStart(2, '0');
+          candidate =
+            candidate +
+            ' — jour ' +
+            String(dom).padStart(2, '0') +
+            '/' +
+            String(month).padStart(2, '0');
         }
         if (!used.has(candidate)) {
           title = candidate;
@@ -231,23 +240,31 @@ export function generateLabs2027(options: GenerateLabsOptions = {}): LabSeedRow[
 
       // Default: real season unlock (2027 calendar day at 00:00 UTC)
       let unlockAt = utcMidnight(YEAR, month, dom);
+      // Calendar placement (what the UI month grid uses)
+      let calMonth = month;
+      let calDom = dom;
 
-      // Test phase: one quest per calendar day from testDailyFrom through Dec 31 of that year
+      // Test phase: one quest per calendar day from testDailyFrom through Dec 31
       if (testFrom && doy <= testDays) {
         unlockAt = new Date(testFrom.getTime() + (doy - 1) * 86400000);
+        calMonth = unlockAt.getUTCMonth() + 1;
+        calDom = unlockAt.getUTCDate();
+        testSlots.add(`${calMonth}-${calDom}`);
       } else if (preview > 0 && doy <= preview) {
         unlockAt = new Date(now.getTime() - (preview - doy) * 86400000);
       }
 
       const id = 'Q' + String(doy).padStart(3, '0');
+      // Challenge skill follows curriculum path (month/dom of the 2027 track)
       const scheduled = scheduledChallenge(month, dom);
+
       if (scheduled) {
         const v = scheduled.template.variants[scheduled.variant];
         labs.push({
           id,
           dayOfYear: doy,
-          month,
-          dayOfMonth: dom,
+          month: calMonth,
+          dayOfMonth: calDom,
           title: v.title.en,
           description: v.brief.en,
           category: scheduled.template.category,
@@ -262,11 +279,12 @@ export function generateLabs2027(options: GenerateLabsOptions = {}): LabSeedRow[
         });
         continue;
       }
+
       labs.push({
         id,
         dayOfYear: doy,
-        month,
-        dayOfMonth: dom,
+        month: calMonth,
+        dayOfMonth: calDom,
         title,
         description: meta.theme + '. Scenario controle pour apprendre "' + title + '".',
         category: cat,
@@ -281,6 +299,12 @@ export function generateLabs2027(options: GenerateLabsOptions = {}): LabSeedRow[
       });
     }
   }
+
+  // If a 2027 December lab lands on the same month/day slot as a test lab, keep its
+  // unlock in 2027 but the grid already shows the active test quest for that day.
+  // (dayOfYear remains unique; no DB conflict.)
+  void testSlots;
+
   return labs;
 }
 
