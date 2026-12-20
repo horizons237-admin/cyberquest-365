@@ -1,7 +1,7 @@
 import { timingSafeEqual } from 'crypto';
 import { Router } from 'express';
 import { z } from 'zod';
-import type { Lab } from '@prisma/client';
+import type { Lab, Prisma } from '@prisma/client';
 import { prisma } from '../config/prisma.js';
 import { validate } from '../middleware/validate.js';
 import { requireAuth, optionalAuth, type AuthRequest } from '../middleware/auth.js';
@@ -91,7 +91,7 @@ router.get('/', optionalAuth, validate(listQuery, 'query'), async (req: AuthRequ
 
     // During test phase, only show the test-window labs (unlock before season start),
     // so December is not mixed with the 2027 curriculum days.
-    const where: Record<string, unknown> = {};
+    const where: Prisma.LabWhereInput = {};
     if (month) where.month = month;
     if (isTestPhase(now)) {
       where.unlockAt = { lt: SEASON_START };
@@ -120,21 +120,28 @@ router.get('/today', optionalAuth, async (req: AuthRequest, res, next) => {
   try {
     const now = new Date();
     const lang = pickLang(req.query.lang);
-    const testFilter = isTestPhase(now) ? { unlockAt: { lt: SEASON_START } } : {};
+
+    // Must combine filters with AND — spreading two unlockAt keys overwrites and drops lte: now.
+    const unlockedWhere: Prisma.LabWhereInput = isTestPhase(now)
+      ? { AND: [{ unlockAt: { lte: now } }, { unlockAt: { lt: SEASON_START } }] }
+      : { unlockAt: { lte: now } };
+    const upcomingWhere: Prisma.LabWhereInput = isTestPhase(now)
+      ? { AND: [{ unlockAt: { gt: now } }, { unlockAt: { lt: SEASON_START } }] }
+      : { unlockAt: { gt: now } };
+
     const [latest, upcoming] = await Promise.all([
       prisma.lab.findFirst({
-        where: { unlockAt: { lte: now }, ...testFilter },
+        where: unlockedWhere,
         orderBy: { unlockAt: 'desc' },
         include: req.user ? { submissions: { where: { userId: req.user.sub }, select: subSelect } } : undefined,
       }),
       prisma.lab.findFirst({
-        where: isTestPhase(now)
-          ? { unlockAt: { gt: now, lt: SEASON_START } }
-          : { unlockAt: { gt: now } },
+        where: upcomingWhere,
         orderBy: { unlockAt: 'asc' },
       }),
     ]);
     const sub = latest ? (latest as typeof latest & { submissions?: SubInfo[] }).submissions?.[0] : undefined;
+    const ageMs = latest ? now.getTime() - latest.unlockAt.getTime() : 0;
     res.json({
       now,
       season: seasonInfo(now),
@@ -142,7 +149,8 @@ router.get('/today', optionalAuth, async (req: AuthRequest, res, next) => {
         ? {
             ...baseLab(latest, lang, sub ? 'completed' : 'unlocked', sub),
             description: presentText(latest, lang).description,
-            isToday: now.getTime() - latest.unlockAt.getTime() < DAY_MS,
+            // only "today" if unlock is in the past 24h (not a future date)
+            isToday: ageMs >= 0 && ageMs < DAY_MS,
           }
         : null,
       next: upcoming
