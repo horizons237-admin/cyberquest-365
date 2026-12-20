@@ -80,7 +80,6 @@ async function request<T>(
     throw e;
   }
 
-
   if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;
 }
@@ -248,4 +247,31 @@ export async function fetchLeaderboard(params: {
     month?: number;
     entries: LeaderboardEntry[];
   }>(`/api/leaderboard?${sp}`);
+}
+
+/* ----------------------------- Web Push ----------------------------- */
+
+export async function pushVapidKey() {
+  return request<{ enabled: boolean; publicKey: string | null }>('/api/push/vapid-public-key');
+}
+
+export async function pushStatus() {
+  return request<{ enabled: boolean; subscribed: boolean; count: number }>('/api/push/status');
+}
+
+export async function pushSubscribe(data: {
+  endpoint: string;
+  keys: { p256dh: string; auth: string };
+}) {
+  return request<{ ok: true; id: string }>('/api/push/subscribe', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
+}
+
+export async function pushUnsubscribe(endpoint: string) {
+  return request<{ ok: true }>('/api/push/subscribe', {
+    method: 'DELETE',
+    body: JSON.stringify({ endpoint }),
+  });
 }
