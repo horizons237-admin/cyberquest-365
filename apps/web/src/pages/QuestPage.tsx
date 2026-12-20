@@ -32,7 +32,16 @@ function Section({ title, icon, children }: { title: string; icon?: React.ReactN
 }
 
 export function QuestPage() {
-  const { id = '' } = useParams<{ id: string }>();
+  const params = useParams<{ id: string }>();
+  // Support ids like 2026Q020/12 (encoded as %2F in the URL)
+  const id = (() => {
+    const raw = params.id ?? '';
+    try {
+      return decodeURIComponent(raw);
+    } catch {
+      return raw;
+    }
+  })();
   const { user, refreshMe } = useAuth();
   const { t, locale } = useI18n();
   const now = useNow();
@@ -47,6 +56,7 @@ export function QuestPage() {
   const [flagFromSandbox, setFlagFromSandbox] = useState(false);
 
   const load = useCallback(async () => {
+    if (!id) return;
     try {
       setLab((await api.fetchLab(id, locale)).lab);
       setLoadError(null);
@@ -59,7 +69,6 @@ export function QuestPage() {
     void load();
   }, [load, user?.id]);
 
-  // Sandbox posts the personal flag when the player solves the vulnerable app
   useEffect(() => {
     function onMessage(ev: MessageEvent) {
       const data = ev.data as { type?: string; flag?: string } | null;
@@ -76,7 +85,6 @@ export function QuestPage() {
               ? 'Flag aus der Sandbox übernommen — auf Einreichen klicken, um die Quest zu speichern.'
               : 'Flag captured from the sandbox — click Submit to complete the quest.',
       });
-      // Focus submit field after paint
       requestAnimationFrame(() => flagInputRef.current?.focus());
     }
     window.addEventListener('message', onMessage);
