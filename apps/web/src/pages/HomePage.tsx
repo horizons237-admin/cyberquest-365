@@ -191,6 +191,12 @@ function TodayHero({ data, reload }: { data: TodayResponse; reload: () => void }
   const q = data.today;
   const sameDay = !!q?.isToday && q.state !== 'completed';
   const bonusXp = q ? Math.round(q.xp * (sameDay ? 1.2 : 1)) : 0;
+  // Test phase = December calendar days; season mode uses day-of-year / 365.
+  const dayLabel = q
+    ? data.season.testPhase
+      ? q.dayOfMonth
+      : q.dayOfYear
+    : 0;
 
   return (
     <section className={`${card} grid gap-6 rounded-[20px] p-6 sm:p-7 md:grid-cols-[1fr_auto] md:items-center`}>
@@ -204,11 +210,13 @@ function TodayHero({ data, reload }: { data: TodayResponse; reload: () => void }
                 </span>
               )}
               <span className="text-slate-400">
-                {t('home.dayOf', { n: q.dayOfYear })} · {t(`category.${q.category}`)}
+                {data.season.testPhase
+                  ? `${t('quest.day', { n: dayLabel })} · ${t(`category.${q.category}`)}`
+                  : `${t('home.dayOf', { n: dayLabel })} · ${t(`category.${q.category}`)}`}
               </span>
             </div>
             <h1 className="mb-3 font-display text-3xl font-bold leading-tight text-slate-100 sm:text-[40px]">
-              {t('quest.day', { n: q.dayOfYear })} · {q.title}
+              {t('quest.day', { n: dayLabel })} · {q.title}
             </h1>
             <p className="mb-5 max-w-xl text-slate-300">{q.isToday ? t('home.todayText') : q.description}</p>
             <div className="flex flex-wrap items-center gap-3">
