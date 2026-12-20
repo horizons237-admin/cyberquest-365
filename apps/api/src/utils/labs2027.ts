@@ -1,7 +1,8 @@
 /**
  * CyberQuest 365 — generate 365 labs for year 2027 (curriculum)
+ * Lab ids: YYYYQDDD/MM — e.g. 19 Dec 2026 → 2026Q019/12, 20 Dec → 2026Q020/12.
  * During the 2026 test phase, early days unlock one-per-day until Dec 31 and are
- * placed on the calendar at their real unlock date (not January).
+ * placed on the calendar at their real unlock date.
  * SEASON_RESET rebuilds the calendar with real 2027 unlock dates and XP.
  */
 import { createHash, createHmac } from 'crypto';
@@ -27,6 +28,13 @@ export type LabSeedRow = {
 };
 
 const YEAR = 2027;
+
+/** Lab id: YYYYQDDD/MM (day-of-month 3 digits, month 2 digits). */
+export function formatLabId(year: number, month: number, dayOfMonth: number): string {
+  const ddd = String(dayOfMonth).padStart(3, '0');
+  const mm = String(month).padStart(2, '0');
+  return `${year}Q${ddd}/${mm}`;
+}
 
 const STEMS: Record<Category, string[]> = {
   WEB: [
@@ -171,13 +179,7 @@ function daysBetweenUtc(a: Date, b: Date): number {
 }
 
 export type GenerateLabsOptions = {
-  /** Legacy: unlock the first N season days in the recent past. */
   previewUnlockCount?: number;
-  /**
-   * Test-phase mode: Q001 unlocks on this UTC day, Q002 the next day, … until end of that year.
-   * Those labs are placed on the calendar at month/dayOfMonth of their unlock date (e.g. Dec 2026).
-   * Remaining labs keep real 2027 unlock dates. Season reset on Jan 1 wipes progress and rebuilds.
-   */
   testDailyFrom?: Date;
 };
 
@@ -199,10 +201,6 @@ export function generateLabs2027(options: GenerateLabsOptions = {}): LabSeedRow[
     : null;
   const testYearEnd = testFrom ? utcMidnight(testFrom.getUTCFullYear(), 12, 31) : null;
   const testDays = testFrom && testYearEnd ? daysBetweenUtc(testFrom, testYearEnd) + 1 : 0;
-
-  // Calendar slots already used by test-phase labs (month-day) so Dec 2027 curriculum
-  // days that would collide are shifted out of the test month display only when needed.
-  const testSlots = new Set<string>();
 
   for (let month = 1; month <= 12; month++) {
     const meta = MONTH[month];
@@ -228,7 +226,7 @@ export function generateLabs2027(options: GenerateLabsOptions = {}): LabSeedRow[
           break;
         }
       }
-      if (!title) title = bank[0] + ' — Q' + String(doy).padStart(3, '0');
+      if (!title) title = bank[0] + ' — doy ' + String(doy).padStart(3, '0');
       used.add(title);
 
       let difficulty = 1 + Math.floor((month - 1) / 3);
@@ -238,24 +236,21 @@ export function generateLabs2027(options: GenerateLabsOptions = {}): LabSeedRow[
 
       const xp = 100 + Math.floor((doy * 400) / 365) + difficulty * 20 + (dom >= 28 ? 50 : 0);
 
-      // Default: real season unlock (2027 calendar day at 00:00 UTC)
       let unlockAt = utcMidnight(YEAR, month, dom);
-      // Calendar placement (what the UI month grid uses)
       let calMonth = month;
       let calDom = dom;
+      let idYear = YEAR;
 
-      // Test phase: one quest per calendar day from testDailyFrom through Dec 31
       if (testFrom && doy <= testDays) {
         unlockAt = new Date(testFrom.getTime() + (doy - 1) * 86400000);
         calMonth = unlockAt.getUTCMonth() + 1;
         calDom = unlockAt.getUTCDate();
-        testSlots.add(`${calMonth}-${calDom}`);
+        idYear = unlockAt.getUTCFullYear();
       } else if (preview > 0 && doy <= preview) {
         unlockAt = new Date(now.getTime() - (preview - doy) * 86400000);
       }
 
-      const id = 'Q' + String(doy).padStart(3, '0');
-      // Challenge skill follows curriculum path (month/dom of the 2027 track)
+      const id = formatLabId(idYear, calMonth, calDom);
       const scheduled = scheduledChallenge(month, dom);
 
       if (scheduled) {
@@ -300,15 +295,9 @@ export function generateLabs2027(options: GenerateLabsOptions = {}): LabSeedRow[
     }
   }
 
-  // If a 2027 December lab lands on the same month/day slot as a test lab, keep its
-  // unlock in 2027 but the grid already shows the active test quest for that day.
-  // (dayOfYear remains unique; no DB conflict.)
-  void testSlots;
-
   return labs;
 }
 
-/** Prisma create payload for a generated row (shared by the admin reseed and the season reset). */
 export function toLabData(r: LabSeedRow) {
   return {
     id: r.id,
