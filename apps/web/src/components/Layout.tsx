@@ -1,6 +1,7 @@
 import { Link, Outlet } from 'react-router-dom';
 import { Header } from './Header';
 import { CookieConsent, CookieSettingsButton } from './CookieConsent';
+import { HelpBot } from './HelpBot';
 import { useI18n } from '../context/I18nContext';
 
 export function Layout() {
@@ -25,6 +26,7 @@ export function Layout() {
         <CookieSettingsButton />
       </footer>
       <CookieConsent />
+      <HelpBot />
     </div>
   );
 }
