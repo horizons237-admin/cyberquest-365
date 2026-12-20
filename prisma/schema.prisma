@@ -45,9 +45,27 @@ model User {
   avatar                 Avatar?
   labProgress            LabProgress[]
   certificates           Certificate[]
+  pushSubscriptions      PushSubscription[]
 
   @@index([pseudo])
   @@map("users")
+}
+
+/// Web Push subscription (one row per browser/device).
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  userAgent String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("push_subscriptions")
 }
 
 /// Achievement certificate with a unique public verification code.
