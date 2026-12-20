@@ -275,3 +275,34 @@ export async function pushUnsubscribe(endpoint: string) {
     body: JSON.stringify({ endpoint }),
   });
 }
+
+/* ------------------------ In-app notifications ------------------------ */
+
+export type NotificationItem = {
+  id: string;
+  type: string;
+  title: string;
+  body: string;
+  url?: string | null;
+  read: boolean;
+  createdAt: string;
+};
+
+export async function fetchNotifications(limit = 20) {
+  return request<{ items: NotificationItem[]; unreadCount: number }>(
+    `/api/notifications?limit=${limit}`
+  );
+}
+
+export async function markNotificationRead(id: string) {
+  return request<{ ok: true }>(
+    `/api/notifications/${encodeURIComponent(id)}/read`,
+    { method: 'PATCH' }
+  );
+}
+
+export async function markAllNotificationsRead() {
+  return request<{ ok: true }>('/api/notifications/read-all', {
+    method: 'PATCH',
+  });
+}
