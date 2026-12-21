@@ -1,14 +1,5 @@
 package com.horizons237.cyberquest365
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalContext
-import com.horizons237.cyberquest365.ui.theme.CyberQuestTheme
-import com.horizons237.cyberquest365.ui.theme.ThemeMode
-import com.horizons237.cyberquest365.ui.theme.ThemePreferences
-import androidx.compose.foundation.isSystemInDarkTheme
 
 import android.app.Application
 import com.horizons237.cyberquest365.data.api.ApiService
