@@ -15,6 +15,10 @@ import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import com.horizons237.cyberquest365.ui.navigation.AppNavGraph
 import com.horizons237.cyberquest365.ui.navigation.extractLabId
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.remember
+import com.horizons237.cyberquest365.ui.theme.ThemeMode
+import com.horizons237.cyberquest365.ui.theme.ThemePreferences
 import com.horizons237.cyberquest365.ui.theme.CyberQuestTheme
 
 class MainActivity : ComponentActivity() {
@@ -28,9 +32,22 @@ class MainActivity : ComponentActivity() {
         deepLinkLabId = intent.extractLabId()
 
         setContent {
-            CyberQuestTheme {
+            var themeMode by remember { mutableStateOf(ThemePreferences.load(this@MainActivity)) }
+            val darkTheme = when (themeMode) {
+                ThemeMode.SYSTEM -> isSystemInDarkTheme()
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK -> true
+            }
+            CyberQuestTheme(darkTheme = darkTheme) {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    AppNavGraph(deepLinkLabId = deepLinkLabId)
+                    AppNavGraph(
+                        deepLinkLabId = deepLinkLabId,
+                        themeMode = themeMode,
+                        onThemeModeChange = { mode ->
+                            ThemePreferences.save(this@MainActivity, mode)
+                            themeMode = mode
+                        },
+                    )
                 }
             }
         }

@@ -108,7 +108,8 @@ fun ProfileScreen(
                 me = loaded
                 loaded.user?.let { u ->
                     pseudoInput = u.username
-                    if (certificateNameInput.isBlank()) certificateNameInput = u.username
+                    certificateNameInput = u.certificateName?.takeIf { it.isNotBlank() } ?: u.username
+                    u.emailReminders?.let { emailReminders = it }
                 }
                 runCatching {
                     val gRes = api.getGrades()
@@ -330,6 +331,10 @@ fun ProfileScreen(
                                     runCatching {
                                         val res = api.patchMe(PatchMeRequest(emailReminders = checked))
                                         statusMessage = if (res.isSuccessful) {
+                                            res.body()?.let { updated ->
+                                                me = updated
+                                                updated.user?.emailReminders?.let { emailReminders = it }
+                                            }
                                             "Rappels e-mail ${if (checked) "activés" else "désactivés"}."
                                         } else {
                                             "Erreur rappels (${res.code()})."

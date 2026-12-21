@@ -1,5 +1,7 @@
 package com.horizons237.cyberquest365.ui.navigation
 
+import com.horizons237.cyberquest365.ui.theme.ThemeMode
+
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.padding
@@ -49,7 +51,9 @@ val bottomNavItems = listOf(
 )
 
 @Composable
-fun AppNavGraph(deepLinkLabId: String? = null) {
+fun AppNavGraph(deepLinkLabId: String? = null,
+    themeMode: ThemeMode = ThemeMode.SYSTEM,
+    onThemeModeChange: (ThemeMode) -> Unit = {}) {
     val context = LocalContext.current
     val app = context.applicationContext as CyberQuestApp
     val isLoggedIn = remember { runBlocking { app.tokenRepository.isLoggedIn() } }
@@ -126,9 +130,13 @@ fun AppNavGraph(deepLinkLabId: String? = null) {
             }
             composable(Screen.Leaderboard.route) { LeaderboardScreen() }
             composable(Screen.Profile.route) {
-                ProfileScreen(onLogout = {
-                    navController.navigate(Screen.Login.route) { popUpTo(0) { inclusive = true } }
-                })
+                ProfileScreen(
+                    onLogout = {
+                        navController.navigate(Screen.Login.route) { popUpTo(0) { inclusive = true } }
+                    },
+                    themeMode = themeMode,
+                    onThemeModeChange = onThemeModeChange,
+                )
             }
         }
     }
