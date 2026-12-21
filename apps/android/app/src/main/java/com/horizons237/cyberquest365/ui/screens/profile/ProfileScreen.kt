@@ -3,6 +3,7 @@ package com.horizons237.cyberquest365.ui.screens.profile
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -22,11 +23,13 @@ fun ProfileScreen(onLogout: () -> Unit) {
     var me by remember { mutableStateOf<MeResponse?>(null) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
-
-    LaunchedEffect(Unit) {
+    var retryTrigger by remember { mutableIntStateOf(0) }
+    LaunchedEffect(retryTrigger) {
+        loading = true
+        error = null
         app.authRepository.me().fold(
             onSuccess = { me = it; loading = false },
-            onFailure = { error = it.message; loading = false }
+            onFailure = { error = it.message ?: "Erreur de chargement du profil"; loading = false }
         )
     }
 
@@ -38,14 +41,34 @@ fun ProfileScreen(onLogout: () -> Unit) {
             loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = CqGreen)
             }
-            error != null -> Text(error!!, color = MaterialTheme.colorScheme.error)
+            error != null -> {
+                val errMsg = error ?: "Erreur inconnue"
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(errMsg, color = MaterialTheme.colorScheme.error)
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Button(onClick = { retryTrigger++ }) { Text("Réessayer") }
+                        OutlinedButton(
+                            onClick = {
+                                scope.launch {
+                                    app.authRepository.logout()
+                                    onLogout()
+                                }
+                            }
+                        ) { Text("Déconnexion") }
+                    }
+                }
+            }
             me != null -> {
-                val u = me!!.user
-                val s = me!!.stats
+                val currentMe = me
+                val u = currentMe?.user
+                val s = currentMe?.stats
+                if (u == null) {
+                    Text("Profil indisponible", color = MaterialTheme.colorScheme.error)
+                } else {
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(u.username, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                        Text(u.email, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(u.username.ifBlank { "Utilisateur" }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Text(u.email.ifBlank { "—" }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text("Grade : ${u.grade ?: "Novice"}", color = CqGreen, fontWeight = FontWeight.Medium)
                         Text("XP : ${u.xp}")
                         s?.let {
@@ -66,6 +89,7 @@ fun ProfileScreen(onLogout: () -> Unit) {
                     modifier = Modifier.fillMaxWidth()
                 ) { Text("Déconnexion") }
             }
+                }
         }
     }
 }
