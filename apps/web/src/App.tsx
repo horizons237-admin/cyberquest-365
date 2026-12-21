@@ -13,6 +13,7 @@ import { AddFriendPage } from './pages/AddFriendPage';
 import { QuestPage } from './pages/QuestPage';
 import { VerifyPage } from './pages/VerifyPage';
 import { GoogleCallbackPage } from './pages/GoogleCallbackPage';
+import { AdminPage } from './pages/admin/AdminPage';
 
 export default function App() {
   return (
@@ -32,6 +33,7 @@ export default function App() {
               <Route path="quest/:id" element={<QuestPage />} />
               <Route path="verify/:code" element={<VerifyPage />} />
               <Route path="auth/google" element={<GoogleCallbackPage />} />
+              <Route path="admin" element={<AdminPage />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Route>
           </Routes>

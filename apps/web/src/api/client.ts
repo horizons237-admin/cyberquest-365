@@ -1,4 +1,15 @@
 import type { ApiError, Certificate, FriendsResponse, GradeLevel, Lab, LabSubmission, TodayResponse, LeaderboardEntry, MeStats, User } from '../types';
+import type {
+  AdminAuditResponse,
+  AdminDashboard,
+  AdminLabsResponse,
+  AdminLabFull,
+  AdminUser,
+  AdminUserDetail,
+  AdminUsersResponse,
+  CreateLabInput,
+  UpdateLabInput,
+} from '../types/admin';
 
 const API_URL = import.meta.env.VITE_API_URL || '';
 
@@ -264,7 +275,83 @@ export async function pushSubscribe(data: {
   keys: { p256dh: string; auth: string };
 }) {
   return request<{ ok: true; id: string }>('/api/push/subscribe', {
-    method: 'POST',
+
+// ---------------------------------------------------------------------------
+// Admin (all endpoints require an authenticated ADMIN)
+// ---------------------------------------------------------------------------
+
+export async function fetchAdminDashboard() {
+  return request<AdminDashboard>('/api/admin/dashboard');
+}
+
+export async function fetchAdminUsers(params: {
+  page?: number;
+  pageSize?: number;
+  q?: string;
+  role?: 'USER' | 'ADMIN';
+  sort?: 'createdAt' | 'pseudo' | 'email';
+  dir?: 'asc' | 'desc';
+}) {
+  const sp = new URLSearchParams();
+  if (params.page) sp.set('page', String(params.page));
+  if (params.pageSize) sp.set('pageSize', String(params.pageSize));
+  if (params.q) sp.set('q', params.q);
+  if (params.role) sp.set('role', params.role);
+  if (params.sort) sp.set('sort', params.sort);
+  if (params.dir) sp.set('dir', params.dir);
+  return request<AdminUsersResponse>(`/api/admin/users?${sp}`);
+}
+
+export async function fetchAdminUser(id: string) {
+  return request<AdminUserDetail>(`/api/admin/users/${encodeURIComponent(id)}`);
+}
+
+export async function setAdminUserRole(id: string, role: 'USER' | 'ADMIN') {
+  return request<{ user: AdminUser }>(`/api/admin/users/${encodeURIComponent(id)}/role`, {
+    method: 'PATCH',
+    body: JSON.stringify({ role }),
+  });
+}
+
+export async function setAdminUserDisabled(id: string, disabled: boolean) {
+  return request<{ user: AdminUser }>(`/api/admin/users/${encodeURIComponent(id)}/disabled`, {
+    method: 'PATCH',
+    body: JSON.stringify({ disabled }),
+  });
+}
+
+export async function resetAdminUserProgress(id: string, confirmPseudo: string) {
+  return request<{ ok: true; submissionsDeleted: number; scoresDeleted: number; progressDeleted: number }>(
+    `/api/admin/users/${encodeURIComponent(id)}/reset-progress`,
+    { method: 'POST', body: JSON.stringify({ confirmPseudo }) }
+  );
+}
+
+export async function deleteAdminUser(id: string, confirmPseudo: string) {
+  return request<void>(`/api/admin/users/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    body: JSON.stringify({ confirmPseudo }),
+  });
+}
+
+export async function fetchAdminLabs(params: {
+  page?: number;
+  pageSize?: number;
+  month?: number;
+  category?: string;
+  state?: 'locked' | 'unlocked';
+}) {
+  const sp = new URLSearchParams();
+  if (params.page) sp.set('page', String(params.page));
+  if (params.pageSize) sp.set('pageSize', String(params.pageSize));
+  if (params.month) sp.set('month', String(params.month));
+  if (params.category) sp.set('category', params.category);
+  if (params.state) sp.set('state', params.state);
+  return request<AdminLabsResponse>(`/api/admin/labs?${sp}`);
+}
+
+export async function createAdminLab(data: CreateLabInput) {
+  return request<{ lab: AdminLabFull }>('/api/admin/labs', {    method: 'POST',
     body: JSON.stringify(data),
   });
 }
@@ -305,4 +392,65 @@ export async function markAllNotificationsRead() {
   return request<{ ok: true }>('/api/notifications/read-all', {
     method: 'PATCH',
   });
+}
+
+export async function updateAdminLab(id: string, data: UpdateLabInput) {
+  return request<{ lab: AdminLabFull }>(`/api/admin/labs/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(data),
+  });
+}
+
+export async function unlockAdminLab(id: string) {
+  return request<{ lab: AdminLabFull }>(`/api/admin/labs/${encodeURIComponent(id)}/unlock`, {
+    method: 'POST',
+  });
+}
+
+export async function rotateAdminLabFlag(id: string) {
+  return request<{ ok: true; labId: string }>(`/api/admin/labs/${encodeURIComponent(id)}/rotate-flag`, {
+    method: 'POST',
+  });
+}
+
+/** Reveal a lab's flag — audited server-side, only call after explicit user action. */
+export async function fetchAdminLabFlag(id: string) {
+  return request<{ labId: string; flag: string }>(`/api/admin/labs/${encodeURIComponent(id)}/flag`);
+}
+
+export async function recomputeRankings(year?: number, month?: number) {
+  return request<{ ok: true; updated: number }>('/api/admin/recompute-rankings', {
+    method: 'POST',
+    body: JSON.stringify({ ...(year ? { year } : {}), ...(month ? { month } : {}) }),
+  });
+}
+
+export async function rotateAllFlags() {
+  return request<{ ok: true; rotated: number }>('/api/admin/rotate-flags', { method: 'POST' });
+}
+
+export async function reseed2027(previewUnlockCount = 0, wipeProgress = true) {
+  return request<{
+    ok: true;
+    year: number;
+    labsCreated: number;
+    previewUnlockCount: number;
+    currentlyUnlocked: number;
+    sample: { id: string; title: string; unlockAt: string }[];
+  }>('/api/admin/reseed-2027', {
+    method: 'POST',
+    body: JSON.stringify({ previewUnlockCount, wipeProgress }),
+  });
+}
+
+export async function fetchAdminAudit(params: {
+  page?: number;
+  pageSize?: number;
+  action?: string;
+}) {
+  const sp = new URLSearchParams();
+  if (params.page) sp.set('page', String(params.page));
+  if (params.pageSize) sp.set('pageSize', String(params.pageSize));
+  if (params.action) sp.set('action', params.action);
+  return request<AdminAuditResponse>(`/api/admin/audit?${sp}`);
 }

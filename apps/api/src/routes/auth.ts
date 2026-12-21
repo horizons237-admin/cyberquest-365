@@ -107,6 +107,7 @@ router.post('/login', validate(loginSchema), async (req, res, next) => {
     const { email, password } = req.body as z.infer<typeof loginSchema>;
 
     const user = await prisma.user.findUnique({ where: { email } });
+    if (user?.disabledAt) return next(Errors.accountDisabled());
     // passwordHash is null for Google accounts — they must use "Sign in with Google".
     if (!user || !user.passwordHash || !(await verifyPassword(user.passwordHash, password))) {
       return next(Errors.unauthorized());
@@ -162,6 +163,7 @@ router.get('/google/callback', async (req, res, next) => {
 
     const profile = await googleProfileFromCode(code);
     const user = await findOrCreateGoogleUser(profile);
+    if (user.disabledAt) return next(Errors.accountDisabled());
 
     const accessToken = signAccessToken({
       sub: user.id,
@@ -217,7 +219,7 @@ router.post('/refresh', async (req, res, next) => {
     }
 
     const user = await prisma.user.findUnique({ where: { id: payload.sub } });
-    if (!user) {
+    if (!user || user.disabledAt) {
       clearRefreshCookie(res);
       return next(Errors.unauthorized());
     }

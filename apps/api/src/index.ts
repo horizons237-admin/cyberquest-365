@@ -67,6 +67,14 @@ const submitLimiter = rateLimit({
   message: { error: { code: 'RATE_LIMITED', messageKey: 'error.rateLimited' } },
 });
 
+const adminLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: { code: 'RATE_LIMITED', messageKey: 'error.rateLimited' } },
+});
+
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok', service: 'CyberQuest 365 API', ts: new Date().toISOString() });
 });
@@ -88,7 +96,7 @@ app.use('/api/sandbox/:token', sandboxRoutes);
 app.use('/api/friends', friendsRoutes);
 app.use('/api/verify', verifyRoutes);
 app.use('/api/leaderboard', leaderboardRoutes);
-app.use('/api/admin', adminRoutes);
+app.use('/api/admin', adminLimiter, adminRoutes);
 app.use('/api/push', pushRoutes);
 app.use('/api/notifications', notificationsRoutes);
 

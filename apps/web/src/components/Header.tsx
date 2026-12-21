@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { CalendarDays, Trophy, LogOut, User, Award, Zap, Moon, Sun } from 'lucide-react';
+import { CalendarDays, Trophy, LogOut, User, Award, Zap, Moon, Sun, Shield } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { NotificationBell } from './NotificationBell';
 import { useI18n } from '../context/I18nContext';
@@ -45,6 +45,9 @@ export function Header() {
   const navItems = [
     { to: '/', label: t('nav.calendar'), icon: CalendarDays },
     { to: '/leaderboard', label: t('nav.leaderboard'), icon: Trophy },
+    ...(user?.role === 'ADMIN'
+      ? [{ to: '/admin', label: t('nav.admin'), icon: Shield }]
+      : []),
   ];
 
   const initials = (user?.pseudo ?? user?.email ?? '?')
