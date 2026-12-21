@@ -43,14 +43,6 @@ data class PatchMeRequest(
 )
 
 data class DeleteAccountRequest(val confirmPseudo: String)
-
-data class GradeLevel(
-    val month: Int = 0,
-    val name: String = "",
-    val minXp: Int = 0,
-    val maxXp: Int? = null,
-)
-
 data class CertificateInfo(
     val code: String? = null,
     val recipientName: String? = null,

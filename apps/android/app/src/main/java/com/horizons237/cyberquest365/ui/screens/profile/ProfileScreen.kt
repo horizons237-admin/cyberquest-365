@@ -21,7 +21,7 @@ import com.horizons237.cyberquest365.BuildConfig
 import com.horizons237.cyberquest365.CyberQuestApp
 import com.horizons237.cyberquest365.data.model.DeleteAccountRequest
 import com.horizons237.cyberquest365.data.model.FriendEntry
-import com.horizons237.cyberquest365.data.model.GradeLevel
+import com.horizons237.cyberquest365.data.model.Grade
 import com.horizons237.cyberquest365.data.model.InviteFriendRequest
 import com.horizons237.cyberquest365.data.model.MeResponse
 import com.horizons237.cyberquest365.data.model.PatchMeRequest
@@ -36,7 +36,7 @@ fun ProfileScreen(onLogout: () -> Unit) {
     val api = app.api
 
     var me by remember { mutableStateOf<MeResponse?>(null) }
-    var grades by remember { mutableStateOf<List<GradeLevel>>(emptyList()) }
+    var grades by remember { mutableStateOf<List<Grade>>(emptyList()) }
     var friends by remember { mutableStateOf<List<FriendEntry>>(emptyList()) }
     var incomingFriends by remember { mutableStateOf<List<FriendEntry>>(emptyList()) }
 

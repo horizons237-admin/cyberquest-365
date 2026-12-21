@@ -23,13 +23,13 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.horizons237.cyberquest365.data.model.FriendEntry
-import com.horizons237.cyberquest365.data.model.GradeLevel
+import com.horizons237.cyberquest365.data.model.Grade
 
 private val PSEUDO_REGEX = Regex("^[A-Za-z0-9._-]{3,20}$")
 
 @Composable
 fun GradesCard(
-    grades: List<GradeLevel>,
+    grades: List<Grade>,
     currentXp: Int,
     modifier: Modifier = Modifier,
 ) {
