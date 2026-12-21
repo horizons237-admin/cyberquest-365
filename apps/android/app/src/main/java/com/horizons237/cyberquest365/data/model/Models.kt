@@ -34,3 +34,42 @@ data class MeResponse(val user: User? = null, val stats: UserStats? = null)
 data class UserStats(val totalSolved: Int = 0, val totalXp: Int = 0, val currentStreak: Int = 0, val bestStreak: Int = 0, val rank: Int? = null)
 data class FcmTokenRequest(val token: String, val platform: String = "android")
 data class FcmTokenResponse(val success: Boolean = false, val message: String? = null)
+
+data class PatchMeRequest(
+    val pseudo: String? = null,
+    val certificateName: String? = null,
+    val emailReminders: Boolean? = null,
+    val avatarUrl: String? = null,
+)
+
+data class DeleteAccountRequest(val confirmPseudo: String)
+
+data class GradeLevel(
+    val month: Int = 0,
+    val name: String = "",
+    val minXp: Int = 0,
+    val maxXp: Int? = null,
+)
+
+data class CertificateInfo(
+    val code: String? = null,
+    val recipientName: String? = null,
+    val issuedAt: String? = null,
+)
+
+data class CertificateResponse(val certificate: CertificateInfo? = null)
+
+data class FriendEntry(
+    val friendshipId: String = "",
+    val pseudo: String = "",
+    val xp: Int = 0,
+    val solvedCount: Int = 0,
+)
+
+data class FriendsResponse(
+    val friends: List<FriendEntry> = emptyList(),
+    val incoming: List<FriendEntry> = emptyList(),
+    val outgoing: List<FriendEntry> = emptyList(),
+)
+
+data class InviteFriendRequest(val pseudo: String)
