@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CyberQuest 365</string>
+    <string name="login">Anmelden</string>
+    <string name="register">Registrieren</string>
+    <string name="email">E-Mail</string>
+    <string name="password">Passwort</string>
+    <string name="username">Benutzername</string>
+    <string name="login_button">Anmelden</string>
+    <string name="register_button">Konto erstellen</string>
+    <string name="logout">Abmelden</string>
+    <string name="home">Start</string>
+    <string name="calendar">Kalender</string>
+    <string name="leaderboard">Bestenliste</string>
+    <string name="profile">Profil</string>
+    <string name="today_quest">Tagesquest</string>
+    <string name="next_quest_in">Nächste Quest in</string>
+    <string name="start_for_free">Kostenlos starten</string>
+    <string name="no_credit_card">Keine Kreditkarte. Nur Neugier.</string>
+    <string name="xp">XP</string>
+    <string name="grade">Rang</string>
+    <string name="difficulty">Schwierigkeit</string>
+    <string name="category">Kategorie</string>
+    <string name="submit_flag">Flag absenden</string>
+    <string name="hints">Hinweise</string>
+    <string name="loading">Wird geladen…</string>
+    <string name="error_generic">Ein Fehler ist aufgetreten</string>
+    <string name="error_network">Netzwerkfehler</string>
+    <string name="login_success">Erfolgreich angemeldet</string>
+    <string name="register_success">Konto erfolgreich erstellt</string>
+</resources>
