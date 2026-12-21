@@ -24,8 +24,8 @@ private val DarkColorScheme = darkColorScheme(
 private val LightColorScheme = lightColorScheme(
     primary = CqGreenDark, onPrimary = Color.White,
     secondary = CqGreen, onSecondary = Color.White,
-    tertiary = CqInfo, background = Color(0xFFF8FAFC), onBackground = Color(0xFF0F172A),
-    surface = Color.White, onSurface = Color(0xFF0F172A),
+    tertiary = CqInfo, background = CqLightBg, onBackground = Color(0xFF0F172A),
+    surface = CqLightPanel, onSurface = Color(0xFF0F172A),
     surfaceVariant = Color(0xFFF1F5F9), onSurfaceVariant = Color(0xFF64748B),
     error = CqError, onError = Color.White
 )
