@@ -89,7 +89,7 @@ fun LabDetailScreen(labId: String, onBack: () -> Unit) {
             if (l.state != "solved" && l.playable) {
                 HorizontalDivider()
                 
-        val theoryText = lab.theory?.takeIf { it.isNotBlank() } ?: lab.content?.takeIf { it.isNotBlank() }
+        val theoryText = l.theory?.takeIf { it.isNotBlank() } ?: l.content?.takeIf { it.isNotBlank() }
         if (theoryText != null) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -102,9 +102,10 @@ fun LabDetailScreen(labId: String, onBack: () -> Unit) {
                 }
             }
         }
-        val sandboxUrl = lab.challenge?.sandboxUrl?.takeIf { it.isNotBlank() }
+        val sandboxUrl = l.challenge?.sandboxUrl?.takeIf { it.isNotBlank() }
         if (sandboxUrl != null) {
-            val context = LocalContext.current
+            val baseUrl = "https://cyberquest365.horizons237.info"
+            val resolvedUrl = if (sandboxUrl.startsWith("http")) sandboxUrl else baseUrl + sandboxUrl
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
@@ -118,7 +119,7 @@ fun LabDetailScreen(labId: String, onBack: () -> Unit) {
                     )
                     OutlinedButton(
                         onClick = {
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(sandboxUrl)))
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(resolvedUrl)))
                         }
                     ) {
                         Text("Ouvrir la sandbox")
