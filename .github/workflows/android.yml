@@ -81,13 +81,13 @@ jobs:
               TMP_ZIP="/tmp/gradle-${VER}-bin.zip"
               curl -fsSL "https://services.gradle.org/distributions/gradle-${VER}-bin.zip" -o "$TMP_ZIP"
               python3 - "$TMP_ZIP" "$JAR" <<'PY'
-import sys, zipfile
-zip_path, out_jar = sys.argv[1], sys.argv[2]
-with zipfile.ZipFile(zip_path) as zf:
-    member = next(n for n in zf.namelist() if n.endswith('/lib/gradle-wrapper-' + zip_path.split('-')[1] + '.jar') or n.endswith('/gradle-wrapper.jar'))
-    with zf.open(member) as src, open(out_jar, 'wb') as dst:
-        dst.write(src.read())
-PY
+            import sys, zipfile
+            zip_path, out_jar = sys.argv[1], sys.argv[2]
+            with zipfile.ZipFile(zip_path) as zf:
+            member = next(n for n in zf.namelist() if n.endswith('/lib/gradle-wrapper-' + zip_path.split('-')[1] + '.jar') or n.endswith('/gradle-wrapper.jar'))
+            with zf.open(member) as src, open(out_jar, 'wb') as dst:
+            dst.write(src.read())
+            PY
               rm -f "$TMP_ZIP"
             fi
           fi
@@ -176,13 +176,13 @@ PY
               TMP_ZIP="/tmp/gradle-${VER}-bin.zip"
               curl -fsSL "https://services.gradle.org/distributions/gradle-${VER}-bin.zip" -o "$TMP_ZIP"
               python3 - "$TMP_ZIP" "$JAR" <<'PY'
-import sys, zipfile
-zip_path, out_jar = sys.argv[1], sys.argv[2]
-with zipfile.ZipFile(zip_path) as zf:
-    member = next(n for n in zf.namelist() if n.endswith('/lib/gradle-wrapper-' + zip_path.split('-')[1] + '.jar') or n.endswith('/gradle-wrapper.jar'))
-    with zf.open(member) as src, open(out_jar, 'wb') as dst:
-        dst.write(src.read())
-PY
+            import sys, zipfile
+            zip_path, out_jar = sys.argv[1], sys.argv[2]
+            with zipfile.ZipFile(zip_path) as zf:
+            member = next(n for n in zf.namelist() if n.endswith('/lib/gradle-wrapper-' + zip_path.split('-')[1] + '.jar') or n.endswith('/gradle-wrapper.jar'))
+            with zf.open(member) as src, open(out_jar, 'wb') as dst:
+            dst.write(src.read())
+            PY
               rm -f "$TMP_ZIP"
             fi
           fi
