@@ -28,6 +28,7 @@ fun HomeScreen(onLabClick: (String) -> Unit, onLoginClick: () -> Unit) {
     val scope = rememberCoroutineScope()
 
     var today by remember { mutableStateOf<TodayResponse?>(null) }
+    var reloadNonce by remember { mutableIntStateOf(0) }
     var labs by remember { mutableStateOf<List<LabSummary>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -43,7 +44,7 @@ fun HomeScreen(onLabClick: (String) -> Unit, onLoginClick: () -> Unit) {
         }
     }
 
-    LaunchedEffect(Unit) { reload() }
+    LaunchedEffect(reloadNonce) { reload() }
 
     if (loading) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -81,8 +82,13 @@ fun HomeScreen(onLabClick: (String) -> Unit, onLoginClick: () -> Unit) {
 
         today?.next?.let { next ->
             item {
-                Text("Prochaine : ${next.title} (${next.category})", style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                CountdownBox(
+                    label = "Prochaine quête",
+                    targetIso = next.unlockAt,
+                    serverNowIso = today?.now,
+                    note = "${next.title} · 00:00 UTC",
+                    onDone = { reloadNonce += 1 },
+                )
             }
         }
 
