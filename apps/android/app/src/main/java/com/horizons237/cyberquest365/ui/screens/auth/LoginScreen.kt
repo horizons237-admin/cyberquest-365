@@ -20,6 +20,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import android.content.Intent
+import android.net.Uri
+import com.horizons237.cyberquest365.BuildConfig
 import com.horizons237.cyberquest365.CyberQuestApp
 import com.horizons237.cyberquest365.ui.theme.CqGreen
 import kotlinx.coroutines.launch
@@ -78,5 +81,16 @@ fun LoginScreen(onLoginSuccess: () -> Unit, onNavigateToRegister: () -> Unit) {
         }
         Spacer(Modifier.height(16.dp))
         TextButton(onClick = onNavigateToRegister) { Text("Pas encore de compte ? S'inscrire") }
+        Spacer(Modifier.height(12.dp))
+        OutlinedButton(
+            onClick = {
+                val url = "${BuildConfig.BASE_URL.trimEnd('/')}/api/auth/google"
+                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+            },
+            enabled = !isLoading,
+            modifier = Modifier.fillMaxWidth().height(48.dp)
+        ) {
+            Text("Continuer avec Google")
+        }
     }
 }

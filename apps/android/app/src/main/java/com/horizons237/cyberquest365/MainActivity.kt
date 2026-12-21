@@ -20,6 +20,7 @@ class MainActivity : ComponentActivity() {
     private var deepLinkLabId by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        handleAuthDeepLink(intent)
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         deepLinkLabId = intent.extractLabId()
@@ -34,8 +35,20 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onNewIntent(intent: Intent) {
+        handleAuthDeepLink(intent)
         super.onNewIntent(intent)
         setIntent(intent)
         deepLinkLabId = intent.extractLabId()
+    }
+
+    private fun handleAuthDeepLink(intent: android.content.Intent?) {
+        val uri = intent?.data ?: return
+        if (uri.scheme == "cyberquest" && uri.host == "auth") {
+            val token = uri.getQueryParameter("token")
+            if (!token.isNullOrBlank()) {
+                val app = applicationContext as CyberQuestApp
+                app.tokenRepository.saveAccessToken(token)
+            }
+        }
     }
 }
