@@ -1,5 +1,9 @@
 package com.horizons237.cyberquest365.ui.screens.profile
 
+import com.horizons237.cyberquest365.ui.theme.ThemePreferences
+
+import com.horizons237.cyberquest365.ui.theme.ThemeMode
+
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -32,7 +36,7 @@ import kotlinx.coroutines.launch
 fun ProfileScreen(
     onLogout: () -> Unit,
     themeMode: ThemeMode = ThemeMode.SYSTEM,
-    onThemeModeChange: (ThemeMode) -> Unit = {},
+    onThemeModeChange: (ThemeMode) -> Unit = {}
 ) {
     val context = LocalContext.current
     val app = context.applicationContext as CyberQuestApp
@@ -56,8 +60,8 @@ fun ProfileScreen(
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 ContextCompat.checkSelfPermission(
                     context,
-                    Manifest.permission.POST_NOTIFICATIONS,
-                ) == PackageManager.PERMISSION_GRANTED
+                    Manifest.permission.POST_NOTIFICATIONS
+) == PackageManager.PERMISSION_GRANTED
             } else {
                 true
             }
@@ -123,14 +127,14 @@ fun ProfileScreen(
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+) {
         item {
             Text(
                 text = "Profil",
                 style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-            )
+                fontWeight = FontWeight.Bold
+)
         }
 
         when {
@@ -170,27 +174,27 @@ fun ProfileScreen(
                         Card(modifier = Modifier.fillMaxWidth()) {
                             Column(
                                 modifier = Modifier.padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+) {
                                 Text(
                                     text = u.username.ifBlank { "Utilisateur" },
                                     style = MaterialTheme.typography.titleLarge,
-                                    fontWeight = FontWeight.Bold,
-                                )
+                                    fontWeight = FontWeight.Bold
+)
                                 Text(
                                     text = u.email.ifBlank { "—" },
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+)
                                 Text(
                                     text = "Grade : ${u.grade ?: "Novice"}",
                                     color = CqGreen,
-                                    fontWeight = FontWeight.Medium,
-                                )
+                                    fontWeight = FontWeight.Medium
+)
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                ) {
+                                    horizontalArrangement = Arrangement.SpaceBetween
+) {
                                     Text("${u.xp} XP", fontWeight = FontWeight.SemiBold)
                                     s?.let {
                                         Text("${it.totalSolved}/365 quêtes")
@@ -218,8 +222,8 @@ fun ProfileScreen(
                                         }
                                     },
                                     enabled = !busyAction,
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
+                                    modifier = Modifier.fillMaxWidth()
+) {
                                     Text("Mon certificat")
                                 }
                             }
@@ -279,8 +283,8 @@ fun ProfileScreen(
                                         }
                                     }
                                 }
-                            },
-                        )
+                            }
+)
                     }
 
                     item {
@@ -353,7 +357,6 @@ fun ProfileScreen(
                                 }
                             },
                             statusMessage = statusMessage,
-                        ,
                             themeMode = themeMode,
                             onThemeModeChange = { mode ->
                                 ThemePreferences.save(context, mode)
@@ -382,8 +385,8 @@ fun ProfileScreen(
                                     }
                                     busyAction = false
                                 }
-                            },
-                        )
+                            }
+)
                     }
 
                     if (u.role.equals("ADMIN", ignoreCase = true)) {
