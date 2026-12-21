@@ -1,5 +1,7 @@
 package com.horizons237.cyberquest365.ui.screens.profile
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -9,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.horizons237.cyberquest365.BuildConfig
 import com.horizons237.cyberquest365.CyberQuestApp
 import com.horizons237.cyberquest365.data.model.MeResponse
 import com.horizons237.cyberquest365.ui.theme.CqGreen
@@ -47,6 +50,20 @@ fun ProfileScreen(onLogout: () -> Unit) {
                     Text(errMsg, color = MaterialTheme.colorScheme.error)
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Button(onClick = { retryTrigger++ }) { Text("Réessayer") }
+                if (u.role.equals("ADMIN", ignoreCase = true)) {
+                    Spacer(Modifier.height(12.dp))
+                    Button(
+                        onClick = {
+                            context.startActivity(
+                                Intent(
+                                    Intent.ACTION_VIEW,
+                                    Uri.parse("https://cyberquest365.horizons237.info/admin")
+                                )
+                            )
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Panneau Admin (Web)") }
+                }
                         OutlinedButton(
                             onClick = {
                                 scope.launch {
@@ -78,6 +95,7 @@ fun ProfileScreen(onLogout: () -> Unit) {
                         }
                     }
                 }
+                }
                 Spacer(Modifier.height(24.dp))
                 OutlinedButton(
                     onClick = {
@@ -91,5 +109,11 @@ fun ProfileScreen(onLogout: () -> Unit) {
             }
                 }
         }
-    }
+    
+        Spacer(Modifier.height(16.dp))
+        Text(
+            text = "Version ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
 }

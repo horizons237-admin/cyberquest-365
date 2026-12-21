@@ -89,9 +89,9 @@ fun HomeScreen(onLabClick: (String) -> Unit, onLoginClick: () -> Unit) {
         if (labs.isNotEmpty()) {
             item {
                 Spacer(Modifier.height(8.dp))
-                Text("Calendrier", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                Text("Calendrier (${labs.size})", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
             }
-            items(labs) { lab ->
+            items(labs, key = { it.id }) { lab ->
                 LabRow(lab = lab, onClick = { if (lab.playable || lab.state != "locked") onLabClick(lab.id) })
             }
         }
