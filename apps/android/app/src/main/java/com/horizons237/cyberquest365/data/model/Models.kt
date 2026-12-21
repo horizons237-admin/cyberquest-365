@@ -1,5 +1,7 @@
 package com.horizons237.cyberquest365.data.model
 
+import com.google.gson.annotations.SerializedName
+
 data class LoginRequest(val email: String, val password: String)
 data class RegisterRequest(val email: String, val username: String, val password: String)
 data class AuthResponse(val accessToken: String? = null, val user: User? = null, val message: String? = null, val error: String? = null)
@@ -14,7 +16,7 @@ data class SubmitFlagRequest(val flag: String)
 data class SubmitFlagResponse(val success: Boolean, val message: String? = null, val score: Int? = null, val xpEarned: Int? = null, val correct: Boolean = false)
 data class HintResponse(val hints: List<String> = emptyList(), val remaining: Int = 0)
 data class LeaderboardResponse(val entries: List<LeaderboardEntry> = emptyList(), val period: String = "all", val me: LeaderboardEntry? = null)
-data class LeaderboardEntry(val rank: Int, val username: String, val xp: Int, val grade: String? = null, val avatarUrl: String? = null, val solved: Int = 0)
+data class LeaderboardEntry(val rank: Int, @SerializedName(value = "username", alternate = ["pseudo"]) val username: String = "", val xp: Int = 0, val grade: String? = null, val avatarUrl: String? = null, @SerializedName(value = "solved", alternate = ["labsDone"]) val solved: Int = 0)
 data class GradesResponse(val grades: List<Grade> = emptyList())
 data class Grade(val id: String, val month: Int, val minXp: Int, val maxXp: Int, val labelKey: String)
 data class MeResponse(val user: User, val stats: UserStats? = null)
