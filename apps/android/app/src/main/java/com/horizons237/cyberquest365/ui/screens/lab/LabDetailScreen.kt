@@ -16,6 +16,12 @@ import com.horizons237.cyberquest365.CyberQuestApp
 import com.horizons237.cyberquest365.data.model.Lab
 import com.horizons237.cyberquest365.ui.theme.CqGreen
 import kotlinx.coroutines.launch
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.OutlinedButton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -82,7 +88,46 @@ fun LabDetailScreen(labId: String, onBack: () -> Unit) {
 
             if (l.state != "solved" && l.playable) {
                 HorizontalDivider()
-                Text("Soumettre le flag", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                
+        val theoryText = lab.theory?.takeIf { it.isNotBlank() } ?: lab.content?.takeIf { it.isNotBlank() }
+        if (theoryText != null) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
+            ) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Th\u00e9orie", style = MaterialTheme.typography.titleMedium)
+                    Text(theoryText, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
+        val sandboxUrl = lab.challenge?.sandboxUrl?.takeIf { it.isNotBlank() }
+        if (sandboxUrl != null) {
+            val context = LocalContext.current
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
+            ) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Sandbox", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "Environnement isol\u00e9 associ\u00e9 \u00e0 la qu\u00eate.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    OutlinedButton(
+                        onClick = {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(sandboxUrl)))
+                        }
+                    ) {
+                        Text("Ouvrir la sandbox")
+                    }
+                }
+            }
+        }
+
+        Text("Soumettre le flag", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 OutlinedTextField(
                     value = flag, onValueChange = { flag = it },
                     label = { Text(l.flagFormat ?: "CQ365{...}") },
