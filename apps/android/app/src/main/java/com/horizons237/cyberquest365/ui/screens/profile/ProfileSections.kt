@@ -50,7 +50,7 @@ fun GradesCard(
                 ) {
                     Column {
                         Text(
-                            text = g.name,
+                            text = g.labelKey.ifBlank { g.id },
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = if (unlocked) FontWeight.SemiBold else FontWeight.Normal,
                         )
@@ -63,7 +63,7 @@ fun GradesCard(
                         }
                     }
                     Text(
-                        text = if (g.maxXp != null) "${g.minXp} - ${g.maxXp} XP" else "${g.minXp}+ XP",
+                        text = if (g.maxXp > g.minXp) "${g.minXp} - ${g.maxXp} XP" else "${g.minXp}+ XP",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
