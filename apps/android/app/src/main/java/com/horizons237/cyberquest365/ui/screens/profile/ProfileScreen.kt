@@ -29,10 +29,10 @@ import com.horizons237.cyberquest365.ui.theme.CqGreen
 import kotlinx.coroutines.launch
 
 @Composable
-fun ProfileScreen(
-    onLogout: () -> Unit,
+fun ProfileScreen(onLogout: () -> Unit,
     themeMode: ThemeMode = ThemeMode.SYSTEM,
-    onThemeModeChange: (ThemeMode) -> Unit = {},
+    onThemeModeChange: (ThemeMode) -> Unit = {
+    val context = LocalContext.current},
 ) {
     val context = LocalContext.current
     val app = context.applicationContext as CyberQuestApp
@@ -352,13 +352,13 @@ fun ProfileScreen(
                                     }
                                 }
                             },
-                            statusMessage = statusMessage,,
+                            statusMessage = statusMessage,
+                        ,
                             themeMode = themeMode,
                             onThemeModeChange = { mode ->
                                 ThemePreferences.save(context, mode)
                                 onThemeModeChange(mode)
-                            }
-                        )
+                            })
                     }
 
                     item {
