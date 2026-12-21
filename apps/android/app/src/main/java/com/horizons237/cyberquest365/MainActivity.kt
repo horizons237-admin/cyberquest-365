@@ -11,6 +11,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import com.horizons237.cyberquest365.ui.navigation.AppNavGraph
 import com.horizons237.cyberquest365.ui.navigation.extractLabId
 import com.horizons237.cyberquest365.ui.theme.CyberQuestTheme
@@ -47,7 +49,9 @@ class MainActivity : ComponentActivity() {
             val token = uri.getQueryParameter("token")
             if (!token.isNullOrBlank()) {
                 val app = applicationContext as CyberQuestApp
-                app.tokenRepository.saveAccessToken(token)
+                lifecycleScope.launch {
+                    app.tokenRepository.saveSession(accessToken = token, username = "", userId = "")
+                }
             }
         }
     }
