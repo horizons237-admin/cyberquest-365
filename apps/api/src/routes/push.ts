@@ -33,7 +33,6 @@ router.post('/subscribe', requireAuth, validate(subscribeBody), async (req: Auth
     const userId = req.user!.sub;
     const ua = String(req.headers['user-agent'] ?? '').slice(0, 300) || null;
 
-    const now = new Date();
     const sub = await prisma.pushSubscription.upsert({
       where: { endpoint },
       create: {
@@ -42,14 +41,12 @@ router.post('/subscribe', requireAuth, validate(subscribeBody), async (req: Auth
         p256dh: keys.p256dh,
         auth: keys.auth,
         userAgent: ua,
-        updatedAt: now,
       },
       update: {
         userId,
         p256dh: keys.p256dh,
         auth: keys.auth,
         userAgent: ua,
-        updatedAt: now,
       },
     });
 
