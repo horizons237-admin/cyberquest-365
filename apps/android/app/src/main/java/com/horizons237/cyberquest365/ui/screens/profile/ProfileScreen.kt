@@ -29,10 +29,10 @@ import com.horizons237.cyberquest365.ui.theme.CqGreen
 import kotlinx.coroutines.launch
 
 @Composable
-fun ProfileScreen(onLogout: () -> Unit,
+fun ProfileScreen(
+    onLogout: () -> Unit,
     themeMode: ThemeMode = ThemeMode.SYSTEM,
-    onThemeModeChange: (ThemeMode) -> Unit = {
-    val context = LocalContext.current},
+    onThemeModeChange: (ThemeMode) -> Unit = {},
 ) {
     val context = LocalContext.current
     val app = context.applicationContext as CyberQuestApp
