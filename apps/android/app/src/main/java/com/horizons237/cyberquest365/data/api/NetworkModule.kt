@@ -7,6 +7,12 @@ import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
+import com.google.gson.GsonBuilder
+import com.google.gson.JsonDeserializationContext
+import com.google.gson.JsonDeserializer
+import com.google.gson.JsonElement
+import java.lang.reflect.Type
+
 import java.util.concurrent.TimeUnit
 
 object NetworkModule {
@@ -45,8 +51,34 @@ object NetworkModule {
         return Retrofit.Builder()
             .baseUrl(BuildConfig.BASE_URL)
             .client(client)
-            .addConverterFactory(GsonConverterFactory.create())
+            .addConverterFactory(GsonConverterFactory.create(
+                GsonBuilder()
+                    .registerTypeAdapter(String::class.java, GradeLenientStringDeserializer())
+                    .create()
+            ))
             .build()
             .create(ApiService::class.java)
+    }
+}
+
+private class GradeLenientStringDeserializer : JsonDeserializer<String> {
+    override fun deserialize(
+        json: JsonElement?,
+        typeOfT: Type?,
+        context: JsonDeserializationContext?
+    ): String? {
+        if (json == null || json.isJsonNull) return null
+        if (json.isJsonPrimitive) return json.asString
+        if (json.isJsonObject) {
+            val obj = json.asJsonObject
+            for (key in listOf("id", "labelKey", "label", "name", "code")) {
+                val el = obj.get(key)
+                if (el != null && el.isJsonPrimitive) {
+                    return el.asString
+                }
+            }
+            return obj.toString()
+        }
+        return json.toString()
     }
 }
