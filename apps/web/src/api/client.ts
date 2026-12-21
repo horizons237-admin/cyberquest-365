@@ -275,10 +275,10 @@ export async function pushSubscribe(data: {
   keys: { p256dh: string; auth: string };
 }) {
   return request<{ ok: true; id: string }>('/api/push/subscribe', {
-
-// ---------------------------------------------------------------------------
-// Admin (all endpoints require an authenticated ADMIN)
-// ---------------------------------------------------------------------------
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
+}
 
 export async function fetchAdminDashboard() {
   return request<AdminDashboard>('/api/admin/dashboard');
