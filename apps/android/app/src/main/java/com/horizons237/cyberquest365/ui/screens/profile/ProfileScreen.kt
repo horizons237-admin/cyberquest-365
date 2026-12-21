@@ -5,7 +5,6 @@ import android.net.Uri
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -27,6 +26,7 @@ fun ProfileScreen(onLogout: () -> Unit) {
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     var retryTrigger by remember { mutableIntStateOf(0) }
+
     LaunchedEffect(retryTrigger) {
         loading = true
         error = null
@@ -50,20 +50,6 @@ fun ProfileScreen(onLogout: () -> Unit) {
                     Text(errMsg, color = MaterialTheme.colorScheme.error)
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Button(onClick = { retryTrigger++ }) { Text("Réessayer") }
-                if (u.role.equals("ADMIN", ignoreCase = true)) {
-                    Spacer(Modifier.height(12.dp))
-                    Button(
-                        onClick = {
-                            context.startActivity(
-                                Intent(
-                                    Intent.ACTION_VIEW,
-                                    Uri.parse("https://cyberquest365.horizons237.info/admin")
-                                )
-                            )
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text("Panneau Admin (Web)") }
-                }
                         OutlinedButton(
                             onClick = {
                                 scope.launch {
@@ -82,38 +68,54 @@ fun ProfileScreen(onLogout: () -> Unit) {
                 if (u == null) {
                     Text("Profil indisponible", color = MaterialTheme.colorScheme.error)
                 } else {
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(u.username.ifBlank { "Utilisateur" }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                        Text(u.email.ifBlank { "—" }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text("Grade : ${u.grade ?: "Novice"}", color = CqGreen, fontWeight = FontWeight.Medium)
-                        Text("XP : ${u.xp}")
-                        s?.let {
-                            Text("Résolues : ${it.totalSolved}")
-                            Text("Série : ${it.currentStreak} (meilleure ${it.bestStreak})")
-                            it.rank?.let { r -> Text("Rang : #$r") }
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(u.username.ifBlank { "Utilisateur" }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            Text(u.email.ifBlank { "—" }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("Grade : ${u.grade ?: "Novice"}", color = CqGreen, fontWeight = FontWeight.Medium)
+                            Text("XP : ${u.xp}")
+                            s?.let {
+                                Text("Résolues : ${it.totalSolved}")
+                                Text("Série : ${it.currentStreak} (meilleure ${it.bestStreak})")
+                                it.rank?.let { r -> Text("Rang : #$r") }
+                            }
                         }
                     }
-                }
-                }
-                Spacer(Modifier.height(24.dp))
-                OutlinedButton(
-                    onClick = {
-                        scope.launch {
-                            app.authRepository.logout()
-                            onLogout()
+                    if (u.role.equals("ADMIN", ignoreCase = true)) {
+                        Spacer(Modifier.height(12.dp))
+                        Button(
+                            onClick = {
+                                context.startActivity(
+                                    Intent(
+                                        Intent.ACTION_VIEW,
+                                        Uri.parse("https://cyberquest365.horizons237.info/admin")
+                                    )
+                                )
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Panneau Admin (Web)")
                         }
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                ) { Text("Déconnexion") }
-            }
+                    }
+                    Spacer(Modifier.height(24.dp))
+                    OutlinedButton(
+                        onClick = {
+                            scope.launch {
+                                app.authRepository.logout()
+                                onLogout()
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Déconnexion") }
                 }
+            }
         }
-    
+
         Spacer(Modifier.height(16.dp))
         Text(
             text = "Version ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+    }
 }
