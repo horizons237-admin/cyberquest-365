@@ -28,7 +28,7 @@ interface ApiService {
     suspend fun getLab(
         @Path("id") id: String,
         @Query("lang") lang: String = "fr"
-    ): Response<Lab>
+    ): Response<LabDetailResponse>
 
     @GET("api/labs")
     suspend fun listLabs(

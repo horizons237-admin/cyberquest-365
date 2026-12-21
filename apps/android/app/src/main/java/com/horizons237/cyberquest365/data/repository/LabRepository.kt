@@ -12,8 +12,9 @@ class LabRepository(private val api: ApiService) {
 
     suspend fun getLab(id: String, lang: String = "fr"): Result<Lab> = try {
         val response = api.getLab(id, lang)
-        if (response.isSuccessful && response.body() != null) Result.success(response.body()!!)
-        else Result.failure(Exception("Lab not found"))
+        val lab = response.body()?.lab
+        if (response.isSuccessful && lab != null) Result.success(lab)
+        else Result.failure(Exception("Lab not found (HTTP ${response.code()})"))
     } catch (e: Exception) { Result.failure(e) }
 
     suspend fun listLabs(month: Int? = null, lang: String = "fr"): Result<LabListResponse> = try {

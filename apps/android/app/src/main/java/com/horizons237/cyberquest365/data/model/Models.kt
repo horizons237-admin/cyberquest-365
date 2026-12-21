@@ -8,7 +8,18 @@ data class AuthResponse(val accessToken: String? = null, val user: User? = null,
 data class User(val id: String = "", val email: String = "", @SerializedName(value = "username", alternate = ["pseudo"]) val username: String = "", val role: String = "USER", val xp: Int = 0, val grade: String? = null, val avatarUrl: String? = null, val createdAt: String? = null)
 data class TodayResponse(val now: String, val season: Season, val today: Lab?, val next: NextLab?)
 data class Season(val start: String, val resetAt: String, val testPhase: Boolean = false)
-data class Lab(val id: String, val dayOfYear: Int, val month: Int, val dayOfMonth: Int, val title: String, val category: String, val difficulty: Int, val xp: Int, val unlockAt: String, val maxScore: Int = 100, val playable: Boolean = false, val state: String = "locked", val score: Int? = null, val xpEarned: Int? = null, val submittedAt: String? = null, val hintsUsed: Int? = null, val sameDay: Boolean? = null, val description: String? = null, val isToday: Boolean = false, val content: String? = null, val flagFormat: String? = null)
+data class LabDetailResponse(val lab: Lab)
+data class LabChallenge(
+    val sandboxUrl: String? = null,
+    val hintsTotal: Int = 0,
+    val hintsUsed: Int = 0,
+    val hints: List<String> = emptyList(),
+    val hintPenalty: Int = 0,
+    val sameDayBonus: Double? = null,
+    val sameDayUntil: String? = null,
+    val solution: String? = null
+)
+data class Lab(val id: String, val dayOfYear: Int, val month: Int, val dayOfMonth: Int, val title: String, val category: String, val difficulty: Int, val xp: Int, val unlockAt: String, val maxScore: Int = 100, val playable: Boolean = false, val state: String = "locked", val score: Int? = null, val xpEarned: Int? = null, val submittedAt: String? = null, val hintsUsed: Int? = null, val sameDay: Boolean? = null, val description: String? = null, val isToday: Boolean = false, val content: String? = null, val flagFormat: String? = null, val theory: String? = null, val challenge: LabChallenge? = null)
 data class NextLab(val id: String, val dayOfYear: Int, val title: String, val category: String, val unlockAt: String)
 data class LabListResponse(val labs: List<LabSummary> = emptyList(), val total: Int = 0)
 data class LabSummary(val id: String, val dayOfYear: Int, val month: Int, val dayOfMonth: Int, val title: String, val category: String, val difficulty: Int, val xp: Int, val state: String = "locked", val score: Int? = null, val playable: Boolean = false)
