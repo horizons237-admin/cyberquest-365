@@ -52,6 +52,7 @@ jobs:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/cyberquest_test
           JWT_ACCESS_SECRET: ci-test-access-secret-min-32-chars
           JWT_REFRESH_SECRET: ci-test-refresh-secret-min-32-chars
+          FLAG_SECRET: ci-test-flag-secret-min-32-chars-ok
         run: |
           set -e
           if [ -f prisma/seed.ts ]; then
@@ -67,6 +68,7 @@ jobs:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/cyberquest_test
           JWT_ACCESS_SECRET: ci-test-access-secret-min-32-chars
           JWT_REFRESH_SECRET: ci-test-refresh-secret-min-32-chars
+          FLAG_SECRET: ci-test-flag-secret-min-32-chars-ok
           GOOGLE_CLIENT_ID: ""
           GOOGLE_CLIENT_SECRET: ""
           GOOGLE_CALLBACK_URL: ""
