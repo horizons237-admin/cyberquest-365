@@ -35,10 +35,10 @@ jobs:
         with:
           node-version: "22.24.0"
           cache: "npm"
-          cache-dependency-path: apps/api/package-lock.json
+          cache-dependency-path: package-lock.json
 
       - name: Install API dependencies
-        working-dir: apps/api
+        working-directory: apps/api
         run: npm ci
 
       - name: Apply Prisma migrations (idempotency check)
@@ -58,7 +58,7 @@ jobs:
           fi
 
       - name: Run Vitest suites
-        working-dir: apps/api
+        working-directory: apps/api
         env:
           NODE_ENV: test
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/cyberquest_test
