@@ -38,7 +38,9 @@ object NetworkModule {
                 path.endsWith("/api/auth/refresh") ||
                 path.endsWith("/api/auth/logout")
             if (response.code == 401 && !isAuthEndpoint) {
-                tokenRepository.clearSession()
+                kotlinx.coroutines.runBlocking {
+                    tokenRepository.clearSession()
+                }
                 SessionExpiredBus.notifyExpired()
             }
             response

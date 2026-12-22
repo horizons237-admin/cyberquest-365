@@ -58,7 +58,7 @@ class AuthRepository(
         tokenRepo.clearSession()
     }
 
-    fun clearLocalSession() {
+    suspend fun clearLocalSession() {
         tokenRepo.clearSession()
     }
 
