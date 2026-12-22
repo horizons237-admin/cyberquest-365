@@ -1,6 +1,7 @@
 name: API Tests
 
 on:
+  workflow_dispatch:
   pull_request:
     paths:
       - "apps/api/**"
@@ -9,6 +10,7 @@ on:
   push:
     branches: [main]
     paths:
+      - ".github/workflows/api-tests.yml"
       - "apps/api/**"
       - "prisma/**"
 
@@ -38,8 +40,7 @@ jobs:
           cache-dependency-path: package-lock.json
 
       - name: Install API dependencies
-        working-directory: apps/api
-        run: npm ci
+        run: npm ci --workspace=apps/api --include-workspace-root=false
 
       - name: Apply Prisma migrations (idempotency check)
         env:
