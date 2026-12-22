@@ -1,11 +1,13 @@
-import { createHash } from 'crypto';
+import { createHash, createHmac } from 'crypto';
 import { esc, flagBox, page } from '../engine.js';
 import type { ChallengeCtx, ChallengeTemplate } from '../types.js';
 
 const md5 = (s: string) => createHash('md5').update(s).digest('hex');
 const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
+// Intentionally weak "secret" baked into the client-visible code for variant 5 demos
+const WEAK_SECRET = 'teamboard-demo';
 
-/** Encode a session the way each variant's "framework" does — none of them uses a server secret. */
+/** Encode a session the way each variant's "framework" does — none of them uses a strong server secret. */
 function encode(variant: number, data: Record<string, unknown>): string {
   const json = JSON.stringify(data);
   switch (variant) {
@@ -15,18 +17,50 @@ function encode(variant: number, data: Record<string, unknown>): string {
       return Buffer.from(json).toString('hex');
     case 2:
       return `${Buffer.from(json).toString('base64')}.${md5(json)}`;
-    default:
+    case 3:
       return `${Buffer.from(json).toString('base64url')}.${sha256(json)}`;
+    case 4:
+      // Same as base64 but presented as cookie-style payload
+      return Buffer.from(json).toString('base64');
+    case 5:
+      // HMAC with a hard-coded weak secret (still forgeable once the secret is known from theory/hints)
+      return `${Buffer.from(json).toString('base64url')}.${createHmac('sha256', WEAK_SECRET).update(json).digest('hex')}`;
+    case 6:
+      // Role stored separately from user blob (both base64)
+      return `${Buffer.from(JSON.stringify({ user: data.user })).toString('base64')}.${Buffer.from(String(data.role)).toString('base64')}`;
+    default:
+      // 7: nested claims
+      return Buffer.from(JSON.stringify({ sub: data.user, claims: { role: data.role, exp: data.exp } })).toString('base64');
   }
 }
 
 function decode(variant: number, token: string): Record<string, unknown> | null {
   try {
+    if (variant === 6) {
+      const [u, r] = token.split('.');
+      const user = JSON.parse(Buffer.from(u ?? '', 'base64').toString()) as { user?: string };
+      const role = Buffer.from(r ?? '', 'base64').toString();
+      if (!user?.user) return null;
+      return { user: user.user, role };
+    }
+    if (variant === 7) {
+      const data = JSON.parse(Buffer.from(token, 'base64').toString()) as {
+        sub?: string;
+        claims?: { role?: string; exp?: number };
+      };
+      if (!data?.sub || !data.claims) return null;
+      return { user: data.sub, role: data.claims.role, exp: data.claims.exp };
+    }
     let json: string;
-    if (variant === 0) json = Buffer.from(token, 'base64').toString();
+    if (variant === 0 || variant === 4) json = Buffer.from(token, 'base64').toString();
     else if (variant === 1) {
       if (!/^[0-9a-f]+$/i.test(token)) return null;
       json = Buffer.from(token, 'hex').toString();
+    } else if (variant === 5) {
+      const [body, sum] = token.split('.');
+      json = Buffer.from(body ?? '', 'base64url').toString();
+      const expect = createHmac('sha256', WEAK_SECRET).update(json).digest('hex');
+      if (expect !== sum) return null;
     } else {
       const [body, sum] = token.split('.');
       json = Buffer.from(body ?? '', variant === 2 ? 'base64' : 'base64url').toString();
@@ -41,7 +75,7 @@ function decode(variant: number, token: string): Record<string, unknown> | null 
 
 function guestSession(ctx: ChallengeCtx): Record<string, unknown> {
   const base: Record<string, unknown> = { user: `guest-${ctx.token('guest', 4)}`, role: 'user' };
-  if (ctx.variant === 3) base.exp = Math.floor(Date.now() / 1000) + 3600;
+  if (ctx.variant === 3 || ctx.variant === 7) base.exp = Math.floor(Date.now() / 1000) + 3600;
   return base;
 }
 
@@ -59,10 +93,16 @@ Correctif : soit des sessions côté serveur (id opaque aléatoire → stockage 
   variants: [
     {
       title: { en: 'Session tampering: the role in your pocket', fr: 'Session falsifiée : le rôle dans ta poche' },
-      brief: { en: 'You are logged in as a guest. The admin panel shows the flag.', fr: 'Tu es connecté en invité. Le panneau admin affiche le flag.' },
+      brief: {
+        en: 'You are logged in as a guest. The admin panel shows the flag.',
+        fr: 'Tu es connecté en invité. Le panneau admin affiche le flag.',
+      },
       hints: [
-        { en: 'Look at the session parameter in the URL.', fr: 'Regarde le paramètre session dans l\'URL.' },
-        { en: 'It is base64: decode it with atob(), change the role, encode with btoa().', fr: 'C\'est du base64 : décode avec atob(), change le rôle, ré-encode avec btoa().' },
+        { en: 'Look at the session parameter in the URL.', fr: "Regarde le paramètre session dans l'URL." },
+        {
+          en: 'It is base64: decode it with atob(), change the role, encode with btoa().',
+          fr: "C'est du base64 : décode avec atob(), change le rôle, ré-encode avec btoa().",
+        },
       ],
       solution: {
         en: 'session = base64({"user":"guest-…","role":"user"}). Replace "user" with "admin" in role, btoa() it and load dashboard?session=<new>. Fix: server-side sessions or HMAC-signed tokens.',
@@ -70,11 +110,14 @@ Correctif : soit des sessions côté serveur (id opaque aléatoire → stockage 
       },
     },
     {
-      title: { en: 'Session tampering: hex is still readable', fr: 'Session falsifiée : l\'hexa reste lisible' },
+      title: { en: 'Session tampering: hex is still readable', fr: "Session falsifiée : l'hexa reste lisible" },
       brief: { en: 'The token switched to hexadecimal. Become admin.', fr: 'Le jeton est passé en hexadécimal. Deviens admin.' },
       hints: [
-        { en: '7b22 is how "{"" looks in hex.', fr: '7b22, c\'est « {" » en hexa.' },
-        { en: 'Decode the hex (CyberChef "From Hex"), edit the JSON, encode it back to hex.', fr: 'Décode l\'hexa (CyberChef « From Hex »), modifie le JSON, ré-encode en hexa.' },
+        { en: '7b22 is how "{" looks in hex.', fr: '7b22, c\'est « {" » en hexa.' },
+        {
+          en: 'Decode the hex (CyberChef "From Hex"), edit the JSON, encode it back to hex.',
+          fr: 'Décode l\'hexa (CyberChef « From Hex »), modifie le JSON, ré-encode en hexa.',
+        },
       ],
       solution: {
         en: 'The token is the hex of the JSON session. Change the role to admin and hex-encode again. Fix: sign or keep sessions server-side.',
@@ -82,11 +125,20 @@ Correctif : soit des sessions côté serveur (id opaque aléatoire → stockage 
       },
     },
     {
-      title: { en: 'Session tampering: a checksum is not a signature', fr: 'Session falsifiée : une somme de contrôle n\'est pas une signature' },
-      brief: { en: 'The token now has an integrity check. Become admin anyway.', fr: 'Le jeton a maintenant un contrôle d\'intégrité. Deviens admin quand même.' },
+      title: {
+        en: 'Session tampering: a checksum is not a signature',
+        fr: "Session falsifiée : une somme de contrôle n'est pas une signature",
+      },
+      brief: {
+        en: 'The token now has an integrity check. Become admin anyway.',
+        fr: "Le jeton a maintenant un contrôle d'intégrité. Deviens admin quand même.",
+      },
       hints: [
         { en: 'The part after the dot is 32 hex characters — an MD5. Of what?', fr: 'La partie après le point fait 32 caractères hexa — un MD5. De quoi ?' },
-        { en: 'It is md5 of the decoded JSON. Change the JSON, then recompute the MD5 yourself.', fr: 'C\'est le md5 du JSON décodé. Modifie le JSON puis recalcule le MD5 toi-même.' },
+        {
+          en: 'It is md5 of the decoded JSON. Change the JSON, then recompute the MD5 yourself.',
+          fr: 'C\'est le md5 du JSON décodé. Modifie le JSON puis recalcule le MD5 toi-même.',
+        },
       ],
       solution: {
         en: 'Token = base64(json) + "." + md5(json). Without a secret, anyone can recompute md5 of the modified JSON. Fix: HMAC with a server secret (e.g. HMAC-SHA256).',
@@ -95,14 +147,116 @@ Correctif : soit des sessions côté serveur (id opaque aléatoire → stockage 
     },
     {
       title: { en: 'Session tampering: SHA-256 without a key', fr: 'Session falsifiée : SHA-256 sans clé' },
-      brief: { en: 'Stronger hash, expiry timestamp, base64url. Still no secret. Become admin.', fr: 'Hash plus fort, date d\'expiration, base64url. Toujours pas de secret. Deviens admin.' },
+      brief: {
+        en: 'Stronger hash, expiry timestamp, base64url. Still no secret. Become admin.',
+        fr: "Hash plus fort, date d'expiration, base64url. Toujours pas de secret. Deviens admin.",
+      },
       hints: [
-        { en: 'A stronger hash does not help if anyone can compute it.', fr: 'Un hash plus fort n\'aide pas si tout le monde peut le calculer.' },
-        { en: 'Keep exp in the future, set role to admin, and use sha256 of the exact JSON string (base64url, no padding).', fr: 'Garde exp dans le futur, mets role à admin, et utilise le sha256 de la chaîne JSON exacte (base64url, sans padding).' },
+        { en: 'A stronger hash does not help if anyone can compute it.', fr: "Un hash plus fort n'aide pas si tout le monde peut le calculer." },
+        {
+          en: 'Keep exp in the future, set role to admin, and use sha256 of the exact JSON string (base64url, no padding).',
+          fr: 'Garde exp dans le futur, mets role à admin, et utilise le sha256 de la chaîne JSON exacte (base64url, sans padding).',
+        },
       ],
       solution: {
         en: 'Token = base64url(json) + "." + sha256(json). Build {"user":…,"role":"admin","exp":<future>}, compute its SHA-256 and send both. Fix: a keyed MAC (HMAC) — unkeyed hashes only detect accidents.',
         fr: 'Jeton = base64url(json) + "." + sha256(json). Construis {"user":…,"role":"admin","exp":<futur>}, calcule son SHA-256 et envoie les deux. Correctif : un MAC avec clé (HMAC) — un hash sans clé ne détecte que les accidents.',
+      },
+    },
+    {
+      title: {
+        en: 'Session tampering: cookie-shaped token',
+        fr: 'Session falsifiée : jeton façon cookie',
+      },
+      brief: {
+        en: 'Same base64 JSON, but the UI presents it as a session cookie value. Become admin.',
+        fr: 'Même JSON base64, présenté comme valeur de cookie de session. Deviens admin.',
+      },
+      hints: [
+        {
+          en: 'Decode the cookie/session value the same way as base64 JSON.',
+          fr: 'Décode la valeur cookie/session comme du JSON base64.',
+        },
+        {
+          en: 'Change role to admin and re-encode.',
+          fr: 'Passe role à admin et ré-encode.',
+        },
+      ],
+      solution: {
+        en: 'Encoding format does not equal integrity. Sign or store server-side.',
+        fr: "Le format d'encodage n'est pas de l'intégrité. Signer ou stocker côté serveur.",
+      },
+    },
+    {
+      title: {
+        en: 'Session tampering: weak HMAC secret',
+        fr: 'Session falsifiée : secret HMAC faible',
+      },
+      brief: {
+        en: 'The token is HMAC-SHA256 signed — with a demo secret you can guess from the app name.',
+        fr: "Le jeton est signé HMAC-SHA256 — avec un secret de démo devinable d'après le nom de l'app.",
+      },
+      hints: [
+        {
+          en: 'Demo secrets are often the product name in lowercase.',
+          fr: 'Les secrets de démo sont souvent le nom du produit en minuscules.',
+        },
+        {
+          en: 'Try HMAC key teamboard-demo on the JSON body.',
+          fr: 'Essaie la clé HMAC teamboard-demo sur le corps JSON.',
+        },
+      ],
+      solution: {
+        en: 'Forge JSON with role admin, HMAC with teamboard-demo. Fix: strong random secret, never embedded in client code.',
+        fr: 'Forge un JSON role admin, HMAC avec teamboard-demo. Correctif : secret aléatoire fort, jamais dans le code client.',
+      },
+    },
+    {
+      title: {
+        en: 'Session tampering: split user / role blobs',
+        fr: 'Session falsifiée : blobs user / role séparés',
+      },
+      brief: {
+        en: 'Token is base64(user).base64(role). Elevate the role half.',
+        fr: 'Jeton = base64(user).base64(role). Élève la moitié rôle.',
+      },
+      hints: [
+        {
+          en: 'Decode each side of the dot separately.',
+          fr: 'Décode chaque côté du point séparément.',
+        },
+        {
+          en: 'Replace the role segment with base64("admin").',
+          fr: 'Remplace le segment rôle par base64("admin").',
+        },
+      ],
+      solution: {
+        en: 'Independently encoded claims are trivial to swap. Bind them with a single signed payload.',
+        fr: 'Des claims encodés indépendamment se permutent facilement. Les lier dans un seul payload signé.',
+      },
+    },
+    {
+      title: {
+        en: 'Session tampering: nested claims object',
+        fr: 'Session falsifiée : objet claims imbriqué',
+      },
+      brief: {
+        en: 'Role lives under claims.role inside base64 JSON. Become admin before exp.',
+        fr: 'Le rôle est sous claims.role dans un JSON base64. Deviens admin avant exp.',
+      },
+      hints: [
+        {
+          en: 'Decode the token and inspect the nested structure.',
+          fr: 'Décode le jeton et inspecte la structure imbriquée.',
+        },
+        {
+          en: 'Set claims.role to admin, keep exp valid, re-encode.',
+          fr: 'Mets claims.role à admin, garde exp valide, ré-encode.',
+        },
+      ],
+      solution: {
+        en: 'Nested fields still need a signature. Encoding is not authorization.',
+        fr: "Les champs imbriqués nécessitent toujours une signature. L'encodage n'est pas une autorisation.",
       },
     },
   ],
@@ -110,17 +264,20 @@ Correctif : soit des sessions côté serveur (id opaque aléatoire → stockage 
     const v = ctx.variant;
     if (req.path === '/') {
       const token = encode(v, guestSession(ctx));
+      const label = v === 4 ? 'session cookie' : 'session';
       return {
         html: page(
           'TeamBoard',
-          `<div class="card"><h2>TeamBoard</h2><p>Welcome back!</p><p><a href="dashboard?session=${encodeURIComponent(token)}">Continue as guest →</a></p></div>`
+          `<div class="card"><h2>TeamBoard</h2><p>Welcome back!</p>
+<p><small>${esc(label)} preview: <code>${esc(token.slice(0, 48))}…</code></small></p>
+<p><a href="dashboard?session=${encodeURIComponent(token)}">Continue as guest →</a></p></div>`
         ),
       };
     }
     if (req.path === '/dashboard') {
       const data = decode(v, req.query.session ?? '');
       if (!data) return { status: 401, html: page('TeamBoard', '<div class="card err">Invalid session. <a href="./">Start again</a></div>') };
-      if (v === 3 && !(Number(data.exp) > Date.now() / 1000)) {
+      if ((v === 3 || v === 7) && !(Number(data.exp) > Date.now() / 1000)) {
         return { status: 401, html: page('TeamBoard', '<div class="card err">Session expired. <a href="./">Start again</a></div>') };
       }
       const admin = data.role === 'admin';
