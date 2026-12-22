@@ -12,7 +12,7 @@ Playable labs are **templates** × **variants**, not one-off files per calendar 
 | `registry.ts` | `TEMPLATES`, `SKILL_ORDER`, `SCHEDULE`, `scheduledChallenge()` |
 | `templates/*.ts` | One skill engine each |
 
-## Pool (all 8 variants)
+## Pool (10 templates × 8 variants ≈ 80 combos)
 
 | ID | Category | Surfaces (summary) |
 |----|----------|--------------------|
@@ -25,12 +25,13 @@ Playable labs are **templates** × **variants**, not one-off files per calendar 
 | `sqli` | WEB | comment bypass, OR tautology, OR filter, single-row, case blacklist, no spaces, admin banned, quotes stripped |
 | `xss` | WEB | raw HTML, script strip, no script tags, attr breakout, onerror ban, `javascript:`, one-pass script, single-quote attr |
 | `llm-guard` | IA_LLM | prefix/suffix/middle window, food lines, even lines, topic bag, first sentence, URL-decode window |
+| `open-redirect` | WEB | open next=, protocol-relative, prefix `/`, substring domain, strip scheme, decode+path, `javascript:` case, nested next |
 
 ## Scheduling
 
-- Default: `(month, day) → SKILL_ORDER[(month*17+day*3) % 9]`, variant `min(7, floor((day-1)/4))`
-- January: progressive WEB track without early `llm-guard`
-- February: `llm-guard` only, variants 0–7 across the month
+- Default: `(month, day) → SKILL_ORDER[(month*17+day*3) % N]`, variant `min(7, floor((day-1)/4))`
+- January: progressive WEB track (includes `open-redirect`, soft on early `llm-guard`)
+- February: `llm-guard` only, variants 0–7
 - `scheduledChallenge()` always clamps variant to `template.variants.length - 1`
 
 ## Adding a template
@@ -39,10 +40,9 @@ Playable labs are **templates** × **variants**, not one-off files per calendar 
 2. Register in `TEMPLATES` / `SKILL_ORDER` in `registry.ts`.
 3. Prefer new **variants** over new templates until the skill is deep enough.
 
-## Deploy note
-
-After changing templates, rebuild the API image so the sandbox handlers match production:
+## Deploy
 
 ```bash
+git pull origin main
 docker compose build api && docker compose up -d api
 ```

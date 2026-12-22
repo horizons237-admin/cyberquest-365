@@ -8,12 +8,21 @@ import { pathTraversal } from './templates/pathTraversal.js';
 import { sqli } from './templates/sqli.js';
 import { xss } from './templates/xss.js';
 import { llmGuard } from './templates/llmGuard.js';
+import { openRedirect } from './templates/openRedirect.js';
 
 export const TEMPLATES: Record<string, ChallengeTemplate> = Object.fromEntries(
-  [recon, clientAuth, tampering, idor, sessionTampering, pathTraversal, sqli, xss, llmGuard].map((t) => [
-    t.id,
-    t,
-  ])
+  [
+    recon,
+    clientAuth,
+    tampering,
+    idor,
+    sessionTampering,
+    pathTraversal,
+    sqli,
+    xss,
+    llmGuard,
+    openRedirect,
+  ].map((t) => [t.id, t])
 );
 
 export function getTemplate(id: string | null | undefined): ChallengeTemplate | null {
@@ -31,6 +40,7 @@ export const SKILL_ORDER = [
   'sqli',
   'xss',
   'llm-guard',
+  'open-redirect',
 ] as const;
 
 /**
@@ -45,22 +55,31 @@ const DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 for (let month = 1; month <= 12; month++) {
   const dim = DAYS_IN_MONTH[month - 1];
   for (let day = 1; day <= dim; day++) {
-    // Rotate skills; raise variant roughly every ~4 days of the month (0–7)
     const skillIndex = (month * 17 + day * 3) % SKILL_ORDER.length;
     const variant = Math.min(7, Math.floor((day - 1) / 4));
     SCHEDULE[`${month}-${day}`] = [SKILL_ORDER[skillIndex], variant];
   }
 }
 
-// Keep January web-track progression familiar (week-based, original order without llm-guard first weeks)
-const JANUARY_ORDER = ['recon', 'client-auth', 'tampering', 'idor', 'session', 'path-traversal', 'sqli', 'xss'];
+// January: progressive WEB track (no llm-guard in the first weeks)
+const JANUARY_ORDER = [
+  'recon',
+  'client-auth',
+  'tampering',
+  'idor',
+  'session',
+  'path-traversal',
+  'sqli',
+  'xss',
+  'open-redirect',
+];
 for (let day = 1; day <= 31; day++) {
   const week = Math.floor((day - 1) / 8);
   const order = week < 3 ? JANUARY_ORDER : JANUARY_ORDER.slice(1);
   SCHEDULE[`1-${day}`] = [order[(day - 1) % order.length], Math.min(week + Math.floor((day - 1) / 4) % 4, 7)];
 }
 
-// February stays LLM-focused and now uses the full 8 llm-guard surfaces
+// February stays LLM-focused (full 8 llm-guard surfaces)
 for (let day = 1; day <= 28; day++) {
   const variant = Math.min(7, Math.floor((day - 1) / 3.5));
   SCHEDULE[`2-${day}`] = ['llm-guard', variant];
