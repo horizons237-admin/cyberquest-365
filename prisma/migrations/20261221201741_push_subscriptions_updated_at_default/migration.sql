@@ -1,1 +1,2 @@
-ALTER TABLE public."push_subscriptions" ALTER COLUMN "updatedAt" SET DEFAULT now();
+ALTER TABLE public."push_subscriptions"
+  ADD COLUMN IF NOT EXISTS "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP;

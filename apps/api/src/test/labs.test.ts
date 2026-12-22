@@ -151,16 +151,16 @@ describe('Lab flags (quests without a challenge)', () => {
     await prisma.user.deleteMany({ where: { email: player.email } });
   });
 
-  it('flags are secret-derived, not guessable from the lab id', () => {
+    it('flags are secret-derived, not guessable from the lab id', () => {
     expect(labFlag('Q001', SECRET)).not.toBe('CQ365{q001}');
     expect(labFlag('Q001', SECRET)).not.toBe(labFlag('Q001', `${SECRET}x`));
   });
 
-  it('days without a published challenge are generated as not playable', () => {
+  it('generates all 365 days with a published challenge and no static flagHash', () => {
     const rows = generateLabs2027();
-    const unscheduled = rows.filter((r) => r.challenge === null);
-    expect(unscheduled.length).toBe(365 - 31);
-    expect(unscheduled.every((r) => r.flagHash === null)).toBe(true);
+    expect(rows).toHaveLength(365);
+    expect(rows.every((r) => r.challenge !== null)).toBe(true);
+    expect(rows.every((r) => r.flagHash === null)).toBe(true);
   });
 
   it('rejects the id-derived flag, accepts the real one with full score', async () => {
