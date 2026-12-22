@@ -35,7 +35,9 @@ export const SKILL_ORDER = [
 
 /**
  * Challenge calendar, keyed by "month-day".
- * Every day of the year maps to a playable template + variant (0–3).
+ * Every day of the year maps to a playable template + variant.
+ * Variants 0–7 so templates with 8 surfaces (e.g. idor) can rotate fully;
+ * templates with only 4 variants should clamp in their handle/meta if needed.
  */
 export const SCHEDULE: Record<string, [templateId: string, variant: number]> = {};
 
@@ -44,9 +46,9 @@ const DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 for (let month = 1; month <= 12; month++) {
   const dim = DAYS_IN_MONTH[month - 1];
   for (let day = 1; day <= dim; day++) {
-    // Rotate skills; raise variant roughly each week of the month
+    // Rotate skills; raise variant roughly every ~4 days of the month (0–7)
     const skillIndex = (month * 17 + day * 3) % SKILL_ORDER.length;
-    const variant = Math.min(3, Math.floor((day - 1) / 7));
+    const variant = Math.min(7, Math.floor((day - 1) / 4));
     SCHEDULE[`${month}-${day}`] = [SKILL_ORDER[skillIndex], variant];
   }
 }
@@ -56,10 +58,11 @@ const JANUARY_ORDER = ['recon', 'client-auth', 'tampering', 'idor', 'session', '
 for (let day = 1; day <= 31; day++) {
   const week = Math.floor((day - 1) / 8);
   const order = week < 3 ? JANUARY_ORDER : JANUARY_ORDER.slice(1);
-  SCHEDULE[`1-${day}`] = [order[(day - 1) % order.length], Math.min(week, 3)];
+  // Clamp to 7 so idor (and future 8-variant templates) are reachable in January too
+  SCHEDULE[`1-${day}`] = [order[(day - 1) % order.length], Math.min(week + Math.floor((day - 1) / 4) % 4, 7)];
 }
 
-// February stays LLM-focused
+// February stays LLM-focused (llm-guard currently has 4 variants → clamp 0–3)
 for (let day = 1; day <= 28; day++) {
   const variant = Math.min(3, Math.floor((day - 1) / 7));
   SCHEDULE[`2-${day}`] = ['llm-guard', variant];
@@ -71,5 +74,8 @@ export function scheduledChallenge(
 ): { template: ChallengeTemplate; variant: number } | null {
   const entry = SCHEDULE[`${month}-${day}`];
   const template = entry && getTemplate(entry[0]);
-  return template ? { template, variant: entry[1] } : null;
+  if (!template) return null;
+  const maxVariant = Math.max(0, (template.variants?.length ?? 1) - 1);
+  const variant = Math.min(entry[1], maxVariant);
+  return { template, variant };
 }
