@@ -1,0 +1,41 @@
+{
+  "sourceLanguage" : "fr",
+  "strings" : {
+    "profile.title" : {
+      "localizations" : {
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Profil" } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Profile" } },
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Profil" } }
+      }
+    },
+    "profile.certificate_name" : {
+      "localizations" : {
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Nom sur le certificat" } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Certificate name" } },
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Name auf dem Zertifikat" } }
+      }
+    },
+    "profile.email_reminders" : {
+      "localizations" : {
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Rappels par e-mail" } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Email reminders" } },
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "E-Mail-Erinnerungen" } }
+      }
+    },
+    "profile.save" : {
+      "localizations" : {
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Enregistrer" } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Save" } },
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Speichern" } }
+      }
+    },
+    "auth.login" : {
+      "localizations" : {
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Connexion" } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Sign in" } },
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Anmelden" } }
+      }
+    }
+  },
+  "version" : "1.0"
+}
