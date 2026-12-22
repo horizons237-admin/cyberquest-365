@@ -31,7 +31,17 @@ object NetworkModule {
                     .header("Accept", "application/json")
                     .build()
             }
-            chain.proceed(request)
+            val response = chain.proceed(request)
+            val path = original.url.encodedPath
+            val isAuthEndpoint = path.endsWith("/api/auth/login") ||
+                path.endsWith("/api/auth/register") ||
+                path.endsWith("/api/auth/refresh") ||
+                path.endsWith("/api/auth/logout")
+            if (response.code == 401 && !isAuthEndpoint) {
+                tokenRepository.clearSession()
+                SessionExpiredBus.notifyExpired()
+            }
+            response
         }
 
         val logging = HttpLoggingInterceptor().apply {

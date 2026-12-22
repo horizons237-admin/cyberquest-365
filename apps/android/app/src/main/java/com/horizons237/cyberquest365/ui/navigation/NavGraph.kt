@@ -23,6 +23,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.horizons237.cyberquest365.data.api.SessionExpiredBus
 import com.horizons237.cyberquest365.CyberQuestApp
 import com.horizons237.cyberquest365.notifications.RequestNotificationPermission
 import com.horizons237.cyberquest365.ui.screens.auth.LoginScreen
@@ -59,6 +60,14 @@ fun AppNavGraph(deepLinkLabId: String? = null,
     val isLoggedIn = remember { runBlocking { app.tokenRepository.isLoggedIn() } }
     val startDestination = if (isLoggedIn) Screen.Home.route else Screen.Login.route
     val navController = rememberNavController()
+    LaunchedEffect(Unit) {
+        SessionExpiredBus.events.collect {
+            navController.navigate(Screen.Login.route) {
+                popUpTo(0) { inclusive = true }
+                launchSingleTop = true
+            }
+        }
+    }
 
     var handledDeepLink by remember { mutableStateOf(false) }
     LaunchedEffect(deepLinkLabId, isLoggedIn) {

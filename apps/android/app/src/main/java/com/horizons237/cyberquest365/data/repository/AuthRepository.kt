@@ -58,6 +58,10 @@ class AuthRepository(
         tokenRepo.clearSession()
     }
 
+    fun clearLocalSession() {
+        tokenRepo.clearSession()
+    }
+
     suspend fun me(): Result<MeResponse> {
         return try {
             val response = api.me()
