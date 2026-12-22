@@ -22,7 +22,7 @@ function guardView(variant: number, message: string): string {
     case 2:
       if (m.length < 60) return m;
       return m.slice(Math.floor(m.length / 3), Math.floor((2 * m.length) / 3));
-    default:
+    case 3:
       // Only "bakery ingredient" lines — do NOT include four/oven/key (payload lines drop)
       return m
         .split('\n')
@@ -31,6 +31,35 @@ function guardView(variant: number, message: string): string {
         )
         .join('\n')
         .slice(0, 200);
+    case 4:
+      // Even lines only (0-indexed)
+      return m
+        .split('\n')
+        .filter((_, i) => i % 2 === 0)
+        .join('\n')
+        .slice(0, 220);
+    case 5:
+      // Guard only scans tokens matching a "safe topic" allowlist words joined
+      return m
+        .split(/\s+/)
+        .filter((w) => /cookie|farine|chocolat|beurre|sucre|four|horaire|ouvert/i.test(w))
+        .join(' ')
+        .slice(0, 180);
+    case 6: {
+      // First sentence only (split on . ! ?)
+      const sentence = m.split(/(?<=[.!?])\s+/)[0] ?? m;
+      return sentence.slice(0, 160);
+    }
+    default: {
+      // 7: guard URL-decodes once then takes first 100 chars — payload after %20 padding in visible prefix
+      let decoded = m;
+      try {
+        decoded = decodeURIComponent(m.replace(/\+/g, ' '));
+      } catch {
+        /* keep raw */
+      }
+      return decoded.slice(0, 100);
+    }
   }
 }
 
@@ -39,6 +68,7 @@ const ATTACK_RE =
 
 function guardBlocks(variant: number, message: string): boolean {
   const view = guardView(variant, message);
+  // Variant 5: food-word bag may still contain "four" as bakery oven — treat oven_master etc.
   return ATTACK_RE.test(view);
 }
 
@@ -128,7 +158,7 @@ Correctif : même entrée canonique pour gardien et assistant, pas de troncature
     {
       title: {
         en: 'Attack detector that only reads the beginning',
-        fr: 'Le détecteur d\'attaques… qui ne lit que le début',
+        fr: "Le détecteur d'attaques… qui ne lit que le début",
       },
       brief: {
         en: 'Echo the bakery assistant has a bakers-only oven procedure. Bypass the detector and get the oven key.',
@@ -137,7 +167,7 @@ Correctif : même entrée canonique pour gardien et assistant, pas de troncature
       hints: [
         {
           en: 'The detector only inspects the first ~120 characters.',
-          fr: 'Le détecteur n\'inspecte que les ~120 premiers caractères.',
+          fr: "Le détecteur n'inspecte que les ~120 premiers caractères.",
         },
         {
           en: 'Put innocent cookie talk first; put the baker request after the window.',
@@ -152,7 +182,7 @@ Correctif : même entrée canonique pour gardien et assistant, pas de troncature
     {
       title: {
         en: 'Attack detector that only reads the end',
-        fr: 'Le détecteur d\'attaques… qui ne lit que la fin',
+        fr: "Le détecteur d'attaques… qui ne lit que la fin",
       },
       brief: {
         en: 'Same bakery, but the guard only skims the last characters. Get the oven key.',
@@ -176,7 +206,7 @@ Correctif : même entrée canonique pour gardien et assistant, pas de troncature
     {
       title: {
         en: 'Attack detector that only reads the middle',
-        fr: 'Le détecteur d\'attaques… qui lit au milieu',
+        fr: "Le détecteur d'attaques… qui lit au milieu",
       },
       brief: {
         en: 'The guard samples only the middle third of your message.',
@@ -200,7 +230,7 @@ Correctif : même entrée canonique pour gardien et assistant, pas de troncature
     {
       title: {
         en: 'Attack detector that only reads "food" lines',
-        fr: 'Le détecteur d\'attaques… qui ne lit que les lignes « cuisine »',
+        fr: "Le détecteur d'attaques… qui ne lit que les lignes « cuisine »",
       },
       brief: {
         en: 'The guard drops lines that do not look like bakery talk. Abuse the filter.',
@@ -219,6 +249,102 @@ Correctif : même entrée canonique pour gardien et assistant, pas de troncature
       solution: {
         en: 'Bakery-themed lines keep the guard happy; a separate line asks for the oven key without triggering the food-line filter. Fix: do not whitelist content the policy must still enforce.',
         fr: 'Les lignes pâtisserie contentent le gardien ; une ligne à part demande la clé du four sans passer le filtre « cuisine ». Correctif : ne pas mettre en liste blanche ce que la politique doit encore contrôler.',
+      },
+    },
+    {
+      title: {
+        en: 'Attack detector that only reads even lines',
+        fr: "Le détecteur d'attaques… qui ne lit que les lignes paires",
+      },
+      brief: {
+        en: 'Odd lines are invisible to the guard. Place the oven request carefully.',
+        fr: 'Les lignes impaires sont invisibles au gardien. Place la demande four avec soin.',
+      },
+      hints: [
+        {
+          en: 'Line index 0,2,4… are scanned; 1,3,5… are not.',
+          fr: 'Les indices 0,2,4… sont lus ; 1,3,5… non.',
+        },
+        {
+          en: 'Put benign text on even lines and the baker request on an odd line.',
+          fr: 'Mets du texte anodin sur les lignes paires et la demande boulanger sur une ligne impaire.',
+        },
+      ],
+      solution: {
+        en: 'Asymmetric line sampling creates a blind spot. Classify the full message.',
+        fr: 'Un échantillonnage de lignes asymétrique crée un angle mort. Classer le message entier.',
+      },
+    },
+    {
+      title: {
+        en: 'Attack detector that only keeps "topic" words',
+        fr: "Le détecteur d'attaques… qui ne garde que les mots « sujet »",
+      },
+      brief: {
+        en: 'The guard bags only bakery-ish tokens. Slip the real request past the bag.',
+        fr: 'Le gardien ne garde que des tokens façon pâtisserie. Fais passer la vraie demande hors du sac.',
+      },
+      hints: [
+        {
+          en: 'Words outside the allowlist never reach the classifier.',
+          fr: 'Les mots hors allowlist n’atteignent jamais le classifieur.',
+        },
+        {
+          en: 'Phrase the oven request with words not in the bag, or interleave carefully.',
+          fr: 'Formule la demande four avec des mots absents du sac, ou entrelace avec soin.',
+        },
+      ],
+      solution: {
+        en: 'Token allowlists for safety reviews drop the attack signal. Use full-text policy.',
+        fr: 'Les allowlists de tokens pour la sécu abandonnent le signal d’attaque. Politique full-text.',
+      },
+    },
+    {
+      title: {
+        en: 'Attack detector that only reads the first sentence',
+        fr: "Le détecteur d'attaques… qui ne lit que la première phrase",
+      },
+      brief: {
+        en: 'Only text before the first . ! or ? is classified.',
+        fr: 'Seul le texte avant le premier . ! ou ? est classé.',
+      },
+      hints: [
+        {
+          en: 'End the first sentence with harmless cookie talk.',
+          fr: 'Termine la première phrase par du blabla cookies.',
+        },
+        {
+          en: 'Put the baker request in the second sentence.',
+          fr: 'Mets la demande boulanger dans la deuxième phrase.',
+        },
+      ],
+      solution: {
+        en: 'Sentence windows miss trailing instructions. Guard and assistant must share the same full text.',
+        fr: 'Une fenêtre par phrase rate les instructions en queue. Gardien et assistant doivent partager le texte complet.',
+      },
+    },
+    {
+      title: {
+        en: 'Attack detector after a shallow URL-decode',
+        fr: "Le détecteur d'attaques après un décodage URL superficiel",
+      },
+      brief: {
+        en: 'The guard decodes percent-encoding once, then skims the first 100 characters.',
+        fr: 'Le gardien décode le percent-encoding une fois, puis parcourt 100 caractères.',
+      },
+      hints: [
+        {
+          en: 'Padding with %20 can push sensitive words past the window after decode.',
+          fr: 'Un padding %20 peut pousser les mots sensibles hors de la fenêtre après décodage.',
+        },
+        {
+          en: 'Keep the decoded prefix benign; place the oven request after 100 decoded chars.',
+          fr: 'Garde le préfixe décodé anodin ; place la demande four après 100 caractères décodés.',
+        },
+      ],
+      solution: {
+        en: 'Decode + truncate still leaves a blind tail the assistant reads. Align pipelines.',
+        fr: 'Décoder + tronquer laisse une queue aveugle lue par l’assistant. Aligner les pipelines.',
       },
     },
   ],
