@@ -67,7 +67,7 @@ struct APIClient {
         return try JSONDecoder().decode(UserProfile.self, from: data)
     }
 
-    
+
 }
 
 @MainActor
