@@ -9,6 +9,7 @@ const HTML_CONTEXT = [
 ];
 // Inside value="…" the payload must close the quote before adding a handler.
 const ATTR_CONTEXT = new RegExp(String.raw`"[^>]*?(?:\s|")on[a-z]+\s*=[^>]*${CALL}`, 'i');
+const ATTR_CONTEXT_SQ = new RegExp(String.raw`'[^>]*?(?:\s|')on[a-z]+\s*=[^>]*${CALL}`, 'i');
 
 /** How each variant "sanitises" the search term and where it is reflected. */
 function reflect(variant: number, q: string): { html: string; executes: boolean } {
@@ -24,11 +25,36 @@ function reflect(variant: number, q: string): { html: string; executes: boolean 
       while (/<script/i.test(out)) out = out.replace(/<script/gi, '');
       return { html: `<p>Results for: <b>${out}</b></p>`, executes: HTML_CONTEXT.some((r) => r.test(out)) };
     }
-    default: {
+    case 3: {
       const out = q.replace(/</g, '&lt;').replace(/>/g, '&gt;');
       return {
         html: `<p><input name="q" value="${out}" size="40"> <button>Search again</button></p>`,
         executes: ATTR_CONTEXT.test(out),
+      };
+    }
+    case 4: {
+      // Blocks only img onerror patterns (naive)
+      const out = q.replace(/onerror/gi, '');
+      return { html: `<p>Results for: <b>${out}</b></p>`, executes: HTML_CONTEXT.some((r) => r.test(out)) };
+    }
+    case 5: {
+      // Reflects into an anchor href without encoding
+      return {
+        html: `<p>Related: <a href="${q}">open result</a></p>`,
+        executes: /javascript\s*:/i.test(q) && new RegExp(CALL, 'i').test(q),
+      };
+    }
+    case 6: {
+      // Removes <script> once case-insensitive but not nested reassembly
+      const out = q.replace(/<script/gi, '').replace(/<\/script>/gi, '');
+      return { html: `<p>Results for: <b>${out}</b></p>`, executes: HTML_CONTEXT.some((r) => r.test(out)) };
+    }
+    default: {
+      // 7: single-quoted attribute
+      const out = q.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      return {
+        html: `<p><input name="q" value='${out}' size="40"> <button>Search again</button></p>`,
+        executes: ATTR_CONTEXT_SQ.test(out),
       };
     }
   }
@@ -62,50 +88,164 @@ Correctif : encodage de sortie adapté au contexte (corps HTML, attribut, JS, UR
   variants: [
     {
       title: { en: 'XSS: when your text becomes code', fr: 'XSS : quand ton texte devient du code' },
-      brief: { en: 'The search page repeats what you type. Make it run alert().', fr: 'La page de recherche répète ce que tu tapes. Fais-lui exécuter alert().' },
+      brief: {
+        en: 'The search page repeats what you type. Make it run alert().',
+        fr: 'La page de recherche répète ce que tu tapes. Fais-lui exécuter alert().',
+      },
       hints: [
         { en: 'Search for <b>bold</b>. Is it rendered as HTML?', fr: 'Cherche <b>gras</b>. Est-ce rendu en HTML ?' },
         { en: 'Search for <script>alert(1)</script>', fr: 'Cherche <script>alert(1)</script>' },
       ],
       solution: {
         en: 'q=<script>alert(1)</script> is inserted verbatim and executes. Fix: HTML-encode output (&lt; &gt; &amp; &quot; &#39;).',
-        fr: 'q=<script>alert(1)</script> est inséré tel quel et s\'exécute. Correctif : encoder la sortie HTML (&lt; &gt; &amp; &quot; &#39;).',
+        fr: "q=<script>alert(1)</script> est inséré tel quel et s'exécute. Correctif : encoder la sortie HTML (&lt; &gt; &amp; &quot; &#39;).",
       },
     },
     {
       title: { en: 'XSS: the <script> filter', fr: 'XSS : le filtre <script>' },
-      brief: { en: 'The developer now removes <script> and </script>. Run alert() anyway.', fr: 'Le développeur retire maintenant <script> et </script>. Exécute alert() quand même.' },
+      brief: {
+        en: 'The developer now removes <script> and </script>. Run alert() anyway.',
+        fr: 'Le développeur retire maintenant <script> et </script>. Exécute alert() quand même.',
+      },
       hints: [
         { en: 'Is the filter case-sensitive? Does it run more than once?', fr: 'Le filtre est-il sensible à la casse ? Passe-t-il plusieurs fois ?' },
-        { en: 'Other tags run code too: <img src=x onerror=alert(1)>', fr: 'D\'autres balises exécutent du code : <img src=x onerror=alert(1)>' },
+        { en: 'Other tags run code too: <img src=x onerror=alert(1)>', fr: "D'autres balises exécutent du code : <img src=x onerror=alert(1)>" },
       ],
       solution: {
         en: '<img src=x onerror=alert(1)> (or <ScRiPt>alert(1)</ScRiPt>) bypasses the filter. Fix: encode output instead of removing tags.',
-        fr: '<img src=x onerror=alert(1)> (ou <ScRiPt>alert(1)</ScRiPt>) contourne le filtre. Correctif : encoder la sortie au lieu de retirer des balises.',
+        fr: "<img src=x onerror=alert(1)> (ou <ScRiPt>alert(1)</ScRiPt>) contourne le filtre. Correctif : encoder la sortie au lieu de retirer des balises.",
       },
     },
     {
       title: { en: 'XSS: no script tags at all', fr: 'XSS : plus aucune balise script' },
-      brief: { en: 'Every "<script" is removed, in any case, repeatedly. Run alert() anyway.', fr: 'Chaque « <script » est retiré, toutes casses, en boucle. Exécute alert() quand même.' },
+      brief: {
+        en: 'Every "<script" is removed, in any case, repeatedly. Run alert() anyway.',
+        fr: 'Chaque « <script » est retiré, toutes casses, en boucle. Exécute alert() quand même.',
+      },
       hints: [
         { en: 'You do not need a script tag to run JavaScript.', fr: 'Pas besoin de balise script pour exécuter du JavaScript.' },
-        { en: 'Event handlers: <svg onload=alert(1)> or <img src=x onerror=alert(1)>', fr: 'Gestionnaires d\'événements : <svg onload=alert(1)> ou <img src=x onerror=alert(1)>' },
+        {
+          en: 'Event handlers: <svg onload=alert(1)> or <img src=x onerror=alert(1)>',
+          fr: "Gestionnaires d'événements : <svg onload=alert(1)> ou <img src=x onerror=alert(1)>",
+        },
       ],
       solution: {
         en: '<svg onload=alert(1)> runs without any script tag. Blocking tags one by one never ends. Fix: output encoding + CSP.',
-        fr: '<svg onload=alert(1)> s\'exécute sans balise script. Bloquer les balises une à une ne finit jamais. Correctif : encodage de sortie + CSP.',
+        fr: "<svg onload=alert(1)> s'exécute sans balise script. Bloquer les balises une à une ne finit jamais. Correctif : encodage de sortie + CSP.",
       },
     },
     {
-      title: { en: 'XSS: breaking out of an attribute', fr: 'XSS : sortir d\'un attribut' },
-      brief: { en: '< and > are encoded now. Your term is reflected inside value="…". Run alert() anyway.', fr: '< et > sont encodés. Ton terme est reflété dans value="…". Exécute alert() quand même.' },
+      title: { en: 'XSS: breaking out of an attribute', fr: "XSS : sortir d'un attribut" },
+      brief: {
+        en: '< and > are encoded now. Your term is reflected inside value="…". Run alert() anyway.',
+        fr: '< et > sont encodés. Ton terme est reflété dans value="…". Exécute alert() quand même.',
+      },
       hints: [
         { en: 'You are inside an attribute. Which character ends it?', fr: 'Tu es dans un attribut. Quel caractère le termine ?' },
-        { en: 'Close the value with " and add an event handler: " autofocus onfocus="alert(1)', fr: 'Ferme la valeur avec " et ajoute un gestionnaire : " autofocus onfocus="alert(1)' },
+        {
+          en: 'Close the value with " and add an event handler: " autofocus onfocus="alert(1)',
+          fr: 'Ferme la valeur avec " et ajoute un gestionnaire : " autofocus onfocus="alert(1)',
+        },
       ],
       solution: {
         en: 'q=" autofocus onfocus="alert(1) closes value and adds an onfocus handler that fires immediately. Fix: attribute encoding must include quotes (&quot;).',
-        fr: 'q=" autofocus onfocus="alert(1) ferme value et ajoute un onfocus déclenché immédiatement. Correctif : l\'encodage d\'attribut doit inclure les guillemets (&quot;).',
+        fr: "q=\" autofocus onfocus=\"alert(1) ferme value et ajoute un onfocus déclenché immédiatement. Correctif : l'encodage d'attribut doit inclure les guillemets (&quot;).",
+      },
+    },
+    {
+      title: {
+        en: 'XSS: onerror is banned',
+        fr: 'XSS : onerror est interdit',
+      },
+      brief: {
+        en: 'The word onerror is stripped. Run alert() another way.',
+        fr: 'Le mot onerror est retiré. Exécute alert() autrement.',
+      },
+      hints: [
+        {
+          en: 'Many event handlers exist: onload, onfocus, onclick…',
+          fr: 'Il existe beaucoup de gestionnaires : onload, onfocus, onclick…',
+        },
+        {
+          en: '<svg onload=alert(1)>',
+          fr: '<svg onload=alert(1)>',
+        },
+      ],
+      solution: {
+        en: 'Blacklisting one handler name fails. Use encoding + CSP.',
+        fr: 'Blacklister un seul nom de handler échoue. Utiliser encodage + CSP.',
+      },
+    },
+    {
+      title: {
+        en: 'XSS: javascript: links',
+        fr: 'XSS : liens javascript:',
+      },
+      brief: {
+        en: 'Your input becomes the href of a link. Make a click call alert().',
+        fr: 'Ta saisie devient le href d’un lien. Fais en sorte qu’un clic appelle alert().',
+      },
+      hints: [
+        {
+          en: 'URLs can use the javascript: scheme.',
+          fr: 'Les URL peuvent utiliser le schéma javascript:.',
+        },
+        {
+          en: 'Try javascript:alert(1)',
+          fr: 'Essaie javascript:alert(1)',
+        },
+      ],
+      solution: {
+        en: 'href="javascript:alert(1)" executes on click. Validate/allowlist URL schemes.',
+        fr: 'href="javascript:alert(1)" s’exécute au clic. Valider / allowlist les schémas d’URL.',
+      },
+    },
+    {
+      title: {
+        en: 'XSS: strip <script once',
+        fr: 'XSS : retirer <script une fois',
+      },
+      brief: {
+        en: '<script is removed once (any case). Nested tricks may still work — or use other tags.',
+        fr: '<script est retiré une fois (toute casse). Les imbrications ou d’autres balises restent possibles.',
+      },
+      hints: [
+        {
+          en: 'If script is gone, use an event handler on another element.',
+          fr: 'Si script disparaît, utilise un gestionnaire sur un autre élément.',
+        },
+        {
+          en: '<img src=x onerror=alert(1)>',
+          fr: '<img src=x onerror=alert(1)>',
+        },
+      ],
+      solution: {
+        en: 'One-pass tag removal is incomplete. Prefer systematic encoding.',
+        fr: 'Un retrait de balise en une passe est incomplet. Préférer un encodage systématique.',
+      },
+    },
+    {
+      title: {
+        en: 'XSS: single-quoted attributes',
+        fr: 'XSS : attributs entre apostrophes',
+      },
+      brief: {
+        en: 'Value is in single quotes; < and > are encoded. Break out and run alert().',
+        fr: 'La value est entre apostrophes ; < et > sont encodés. Sors du contexte et exécute alert().',
+      },
+      hints: [
+        {
+          en: 'Close the single quote, then add a handler.',
+          fr: 'Ferme l’apostrophe, puis ajoute un gestionnaire.',
+        },
+        {
+          en: "' autofocus onfocus='alert(1)",
+          fr: "' autofocus onfocus='alert(1)",
+        },
+      ],
+      solution: {
+        en: "Break with ' and inject onfocus. Encode quotes for the attribute context.",
+        fr: "Casse avec ' et injecte onfocus. Encoder les quotes selon le contexte d’attribut.",
       },
     },
   ],
@@ -115,7 +255,14 @@ Correctif : encodage de sortie adapté au contexte (corps HTML, attribut, JS, UR
     const form = `<form action="search"><input name="q" placeholder="Search…" size="40"> <button>Search</button></form>`;
     if (q === undefined) return { html: page('FindIt', `<div class="card"><h2>FindIt search</h2>${form}</div>`) };
     const r = reflect(ctx.variant, q.slice(0, 500));
-    const body = ctx.variant === 3 ? `<form action="search">${r.html}</form>` : `${form}${r.html}<p>No results.</p>`;
-    return { html: page('FindIt', `<div class="card"><h2>FindIt search</h2>${body}</div><p><small>Searched: <code>${esc(q.slice(0, 80))}</code></small></p>`, r.executes ? hook(ctx.flag) : '') };
+    const attrVariant = ctx.variant === 3 || ctx.variant === 7;
+    const body = attrVariant ? `<form action="search">${r.html}</form>` : `${form}${r.html}<p>No results.</p>`;
+    return {
+      html: page(
+        'FindIt',
+        `<div class="card"><h2>FindIt search</h2>${body}</div><p><small>Searched: <code>${esc(q.slice(0, 80))}</code></small></p>`,
+        r.executes ? hook(ctx.flag) : ''
+      ),
+    };
   },
 };
