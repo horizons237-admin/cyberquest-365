@@ -29,7 +29,7 @@ struct APIClient {
         req.httpBody = try JSONEncoder().encode(LoginRequest(email: email, password: password))
 
         let (data, resp) = try await URLSession.shared.data(for: req)
-        try validate(resp)
+        try SessionHTTPGuard.validate(resp, requestPath: req.url?.path ?? "")
         let decoded = try JSONDecoder().decode(LoginResponse.self, from: data)
         guard let token = decoded.resolvedToken, !token.isEmpty else {
             throw APIError.unauthorized
@@ -42,7 +42,7 @@ struct APIClient {
         req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
 
         let (data, resp) = try await URLSession.shared.data(for: req)
-        try validate(resp)
+        try SessionHTTPGuard.validate(resp, requestPath: req.url?.path ?? "")
         let decoded = try JSONDecoder().decode(AuthMeResponse.self, from: data)
         if let user = decoded.user {
             return user
@@ -60,20 +60,14 @@ struct APIClient {
         )
 
         let (data, resp) = try await URLSession.shared.data(for: req)
-        try validate(resp)
+        try SessionHTTPGuard.validate(resp, requestPath: req.url?.path ?? "")
         if let decoded = try? JSONDecoder().decode(AuthMeResponse.self, from: data), let user = decoded.user {
             return user
         }
         return try JSONDecoder().decode(UserProfile.self, from: data)
     }
 
-    private func validate(_ response: URLResponse) throws {
-        guard let http = response as? HTTPURLResponse else { return }
-        if http.statusCode == 401 { throw APIError.unauthorized }
-        guard (200..<300).contains(http.statusCode) else {
-            throw APIError.httpError(http.statusCode)
-        }
-    }
+    
 }
 
 @MainActor
