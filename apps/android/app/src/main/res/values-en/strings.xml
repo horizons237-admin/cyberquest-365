@@ -13,7 +13,7 @@
     <string name="calendar">Calendar</string>
     <string name="leaderboard">Leaderboard</string>
     <string name="profile">Profile</string>
-    <string name="today_quest">Today's quest</string>
+    <string name="today_quest">Today\'s quest</string>
     <string name="next_quest_in">Next quest in</string>
     <string name="start_for_free">Start for free</string>
     <string name="no_credit_card">No credit card. Just curiosity.</string>
