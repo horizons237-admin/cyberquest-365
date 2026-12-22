@@ -35,9 +35,8 @@ export const SKILL_ORDER = [
 
 /**
  * Challenge calendar, keyed by "month-day".
- * Every day of the year maps to a playable template + variant.
- * Variants 0–7 so templates with 8 surfaces (e.g. idor) can rotate fully;
- * templates with only 4 variants should clamp in their handle/meta if needed.
+ * Every day of the year maps to a playable template + variant (0–7).
+ * scheduledChallenge() clamps to template.variants.length - 1.
  */
 export const SCHEDULE: Record<string, [templateId: string, variant: number]> = {};
 
@@ -58,13 +57,12 @@ const JANUARY_ORDER = ['recon', 'client-auth', 'tampering', 'idor', 'session', '
 for (let day = 1; day <= 31; day++) {
   const week = Math.floor((day - 1) / 8);
   const order = week < 3 ? JANUARY_ORDER : JANUARY_ORDER.slice(1);
-  // Clamp to 7 so idor (and future 8-variant templates) are reachable in January too
   SCHEDULE[`1-${day}`] = [order[(day - 1) % order.length], Math.min(week + Math.floor((day - 1) / 4) % 4, 7)];
 }
 
-// February stays LLM-focused (llm-guard currently has 4 variants → clamp 0–3)
+// February stays LLM-focused and now uses the full 8 llm-guard surfaces
 for (let day = 1; day <= 28; day++) {
-  const variant = Math.min(3, Math.floor((day - 1) / 7));
+  const variant = Math.min(7, Math.floor((day - 1) / 3.5));
   SCHEDULE[`2-${day}`] = ['llm-guard', variant];
 }
 
