@@ -299,11 +299,18 @@ describe('Admin panel API', () => {
   });
 
   it('GET /api/admin/labs/:id/flag — reveals the derived flag', async () => {
-    const res = await request(app)
-      .get('/api/admin/labs/Q001/flag')
+    const listRes = await request(app)
+      .get('/api/admin/labs?month=1&pageSize=1')
       .set('Authorization', `Bearer ${adminToken}`)
       .expect(200);
-    expect(res.body.labId).toBe('Q001');
+    const labId = listRes.body.labs[0]?.id as string;
+    expect(labId).toBeTruthy();
+
+    const res = await request(app)
+      .get(`/api/admin/labs/${encodeURIComponent(labId)}/flag`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    expect(res.body.labId).toBe(labId);
     expect(res.body.flag).toMatch(/^CQ365\{[0-9a-f]{32}\}$/);
   });
 

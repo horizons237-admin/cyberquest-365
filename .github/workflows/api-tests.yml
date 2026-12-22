@@ -1,0 +1,81 @@
+name: API Tests
+
+on:
+  pull_request:
+    paths:
+      - "apps/api/**"
+      - "prisma/**"
+      - ".github/workflows/api-tests.yml"
+  push:
+    branches: [main]
+    paths:
+      - "apps/api/**"
+      - "prisma/**"
+
+jobs:
+  vitest:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: cyberquest_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.24.0"
+          cache: "npm"
+          cache-dependency-path: apps/api/package-lock.json
+
+      - name: Install API dependencies
+        working-dir: apps/api
+        run: npm ci
+
+      - name: Apply Prisma migrations (idempotency check)
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/cyberquest_test
+        run: npx prisma migrate deploy --schema=prisma/schema.prisma
+
+      - name: Seed database idempotently
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/cyberquest_test
+        run: |
+          set -e
+          if [ -f prisma/seed.ts ]; then
+            npx tsx prisma/seed.ts && npx tsx prisma/seed.ts
+          elif [ -f apps/api/prisma/seed.ts ]; then
+            npx tsx apps/api/prisma/seed.ts && npx tsx apps/api/prisma/seed.ts
+          fi
+
+      - name: Run Vitest suites
+        working-dir: apps/api
+        env:
+          NODE_ENV: test
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/cyberquest_test
+          GOOGLE_CLIENT_ID: ""
+          GOOGLE_CLIENT_SECRET: ""
+          GOOGLE_CALLBACK_URL: ""
+        run: |
+          npx vitest run \
+            src/test/labs.test.ts \
+            src/test/auth.test.ts \
+            src/test/ratelimit.test.ts \
+            src/test/grades.test.ts \
+            src/test/certificates.test.ts \
+            src/test/admin.test.ts \
+            src/test/challenges.test.ts \
+            src/test/google.test.ts \
+            src/test/friends.test.ts \
+            src/test/avatars.test.ts \
+            src/test/leaderboard.test.ts \
+            src/test/smoke-nodb.test.ts

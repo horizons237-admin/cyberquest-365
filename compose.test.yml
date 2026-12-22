@@ -1,0 +1,57 @@
+name: cyberquest-365-test
+
+services:
+  db-test:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: cyberquest_test
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-postgres} -d cyberquest_test"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  api-test:
+    image: node:22-bookworm-slim
+    depends_on:
+      db-test:
+        condition: service_healthy
+    working_dir: /workspace/apps/api
+    environment:
+      NODE_ENV: test
+      NPM_CONFIG_CACHE: /tmp/npm-cache
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db-test:5432/cyberquest_test
+      GOOGLE_CLIENT_ID: ""
+      GOOGLE_CLIENT_SECRET: ""
+      GOOGLE_CALLBACK_URL: ""
+    volumes:
+      - .:/workspace
+    command:
+      - sh
+      - -lc
+      - |
+        set -e
+        apt-get update -qq && apt-get install -y -qq openssl >/dev/null
+        npx --yes prisma@6 migrate deploy --schema=/workspace/prisma/schema.prisma
+        if [ -f /workspace/prisma/seed.ts ]; then
+          npx --yes tsx /workspace/prisma/seed.ts && npx --yes tsx /workspace/prisma/seed.ts
+        elif [ -f /workspace/apps/api/prisma/seed.ts ]; then
+          npx --yes tsx /workspace/apps/api/prisma/seed.ts && npx --yes tsx /workspace/apps/api/prisma/seed.ts
+        fi
+        npx --yes vitest@5.1.2 run \
+          src/test/labs.test.ts \
+          src/test/auth.test.ts \
+          src/test/ratelimit.test.ts \
+          src/test/grades.test.ts \
+          src/test/certificates.test.ts \
+          src/test/admin.test.ts \
+          src/test/challenges.test.ts \
+          src/test/google.test.ts \
+          src/test/friends.test.ts \
+          src/test/avatars.test.ts \
+          src/test/leaderboard.test.ts \
+          src/test/smoke-nodb.test.ts
