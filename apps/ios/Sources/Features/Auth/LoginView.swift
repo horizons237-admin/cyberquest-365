@@ -26,6 +26,10 @@ struct LoginView: View {
                         Task { await session.login(email: email, password: password) }
                     }
                     .disabled(email.isEmpty || password.isEmpty)
+
+                    NavigationLink("Créer un compte") {
+                        RegisterView(session: session)
+                    }
                 }
             }
             .navigationTitle("CyberQuest 365")
