@@ -3,7 +3,7 @@ package com.horizons237.cyberquest365.data.model
 import com.google.gson.annotations.SerializedName
 
 data class LoginRequest(val email: String, val password: String)
-data class RegisterRequest(val email: String, val username: String, val password: String)
+data class RegisterRequest(val email: String, @SerializedName("pseudo") val username: String, val password: String)
 data class AuthResponse(val accessToken: String? = null, val user: User? = null, val message: String? = null, val error: String? = null)
 data class User(val id: String = "", val email: String = "", @SerializedName(value = "username", alternate = ["pseudo"]) val username: String = "", val role: String = "USER", val xp: Int = 0, val grade: String? = null, val avatarUrl: String? = null, @SerializedName(value = "certificateName", alternate = ["certificate_name"]) val certificateName: String? = null, @SerializedName(value = "emailReminders", alternate = ["email_reminders"]) val emailReminders: Boolean? = null, val createdAt: String? = null)
 data class TodayResponse(val now: String, val season: Season, val today: Lab?, val next: NextLab?)
