@@ -28,4 +28,18 @@
     <string name="error_network">Netzwerkfehler</string>
     <string name="login_success">Erfolgreich angemeldet</string>
     <string name="register_success">Konto erfolgreich erstellt</string>
+    <string name="open_sandbox">Sandbox öffnen</string>
+    <string name="sandbox">Sandbox</string>
+    <string name="sandbox_desc">Isolierte Umgebung zu dieser Quest.</string>
+    <string name="theory">Theorie</string>
+    <string name="session_expired">Sitzung abgelaufen, bitte erneut anmelden</string>
+    <string name="quest">Quest</string>
+    <string name="back">Zurück</string>
+    <string name="validate">Prüfen</string>
+    <string name="request_hint">Hinweis anfordern</string>
+    <string name="hint_n">Hinweis %1$d: %2$s</string>
+    <string name="lab_meta">%1$s · Schwierigkeit %2$d · %3$d XP</string>
+    <string name="lab_state">Status: %1$s</string>
+    <string name="flag_correct">Richtig! +%1$d XP</string>
+    <string name="flag_incorrect">Falsch</string>
 </resources>
