@@ -182,8 +182,8 @@ struct RegisterRequest: Codable {
     let password: String
 }
 
-struct FriendEntry: Codable, Identifiable {
-    var id: String { friendshipId.isEmpty ? (pseudo + String(xp)) : friendshipId }
+struct FriendEntry: Codable, Identifiable, Equatable {
+    var id: String { friendshipId.isEmpty ? "\(pseudo)-\(xp)" : friendshipId }
     let friendshipId: String
     let pseudo: String
     let xp: Int
@@ -193,12 +193,27 @@ struct FriendEntry: Codable, Identifiable {
         case friendshipId, pseudo, xp, solvedCount
     }
 
+    init(friendshipId: String = "", pseudo: String = "", xp: Int = 0, solvedCount: Int = 0) {
+        self.friendshipId = friendshipId
+        self.pseudo = pseudo
+        self.xp = xp
+        self.solvedCount = solvedCount
+    }
+
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         friendshipId = try c.decodeIfPresent(String.self, forKey: .friendshipId) ?? ""
         pseudo = try c.decodeIfPresent(String.self, forKey: .pseudo) ?? ""
         xp = try c.decodeIfPresent(Int.self, forKey: .xp) ?? 0
         solvedCount = try c.decodeIfPresent(Int.self, forKey: .solvedCount) ?? 0
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(friendshipId, forKey: .friendshipId)
+        try c.encode(pseudo, forKey: .pseudo)
+        try c.encode(xp, forKey: .xp)
+        try c.encode(solvedCount, forKey: .solvedCount)
     }
 }
 
