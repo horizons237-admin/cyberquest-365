@@ -222,6 +222,19 @@ struct APIClient {
         try SessionHTTPGuard.validate(resp, requestPath: req.url?.path ?? "")
     }
 
+    func issueCertificate(token: String) async throws -> CertificateInfo {
+        let decoded: CertificateResponse = try await performAuthorized(
+            path: "api/me/certificate",
+            method: "POST",
+            token: token,
+            as: CertificateResponse.self
+        )
+        guard let cert = decoded.certificate else {
+            throw APIError.message("Certificat indisponible")
+        }
+        return cert
+    }
+
     func deleteAccount(token: String, confirmPseudo: String) async throws {
         let body = try JSONEncoder().encode(DeleteAccountRequest(confirmPseudo: confirmPseudo))
         let path = "api/me"
@@ -322,6 +335,20 @@ final class SessionStore: ObservableObject {
         KeychainStore.clearToken()
         profile = nil
         isAuthenticated = false
+    }
+
+    func issueCertificate() async -> CertificateInfo? {
+        guard let token = KeychainStore.readToken() else {
+            logout()
+            return nil
+        }
+        errorMessage = nil
+        do {
+            return try await api.issueCertificate(token: token)
+        } catch {
+            errorMessage = error.localizedDescription
+            return nil
+        }
     }
 
     func deleteAccount(confirmPseudo: String) async -> Bool {
