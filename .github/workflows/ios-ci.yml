@@ -33,12 +33,23 @@ jobs:
         working-directory: apps/ios
         run: xcodegen generate
 
+      - name: List available simulators
+        run: xcrun simctl list devices available || true
+
       - name: Build CyberQuest 365 for iOS Simulator
         run: |
+          # Prefer a concrete iPhone if present; fall back to generic simulator SDK.
+          DEST="generic/platform=iOS Simulator"
+          if xcrun simctl list devices available 2>/dev/null | grep -q "iPhone 16"; then
+            DEST="platform=iOS Simulator,name=iPhone 16"
+          elif xcrun simctl list devices available 2>/dev/null | grep -q "iPhone 15"; then
+            DEST="platform=iOS Simulator,name=iPhone 15"
+          fi
+          echo "Using destination: $DEST"
           xcodebuild \
             -project apps/ios/CyberQuest365.xcodeproj \
             -scheme CyberQuest365 \
             -sdk iphonesimulator \
-            -destination 'platform=iOS Simulator,name=iPhone 16' \
+            -destination "$DEST" \
             CODE_SIGNING_ALLOWED=NO \
             build
