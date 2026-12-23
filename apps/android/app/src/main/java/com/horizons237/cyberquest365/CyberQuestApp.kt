@@ -1,6 +1,5 @@
 package com.horizons237.cyberquest365
 
-
 import android.app.Application
 import com.horizons237.cyberquest365.data.api.ApiService
 import com.horizons237.cyberquest365.data.api.NetworkModule
@@ -30,12 +29,11 @@ class CyberQuestApp : Application() {
         NotificationChannels.createAll(this)
 
         tokenRepository = TokenRepository(this)
-        val createdApi = NetworkModule.createApiService(tokenRepository)
+        val createdApi = NetworkModule.createApiService(this, tokenRepository)
         api = createdApi
-        val api = createdApi
-        fcmRepository = FcmRepository(api, tokenRepository)
-        authRepository = AuthRepository(api, tokenRepository, fcmRepository)
-        labRepository = LabRepository(api)
-        leaderboardRepository = LeaderboardRepository(api)
+        fcmRepository = FcmRepository(createdApi, tokenRepository)
+        authRepository = AuthRepository(createdApi, tokenRepository, fcmRepository)
+        labRepository = LabRepository(createdApi)
+        leaderboardRepository = LeaderboardRepository(createdApi)
     }
 }
