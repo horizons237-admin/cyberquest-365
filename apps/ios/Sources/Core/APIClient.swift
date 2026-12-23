@@ -51,7 +51,6 @@ struct APIClient {
         return token
     }
 
-    /// Cookie-based refresh when the server sets a refresh session cookie.
     @discardableResult
     func refreshAccessToken() async throws -> String {
         var req = URLRequest(url: baseURL.appendingPathComponent("api/auth/refresh"))
@@ -64,8 +63,6 @@ struct APIClient {
         guard let token = decoded.resolvedToken, !token.isEmpty else { throw APIError.unauthorized }
         return token
     }
-
-    // MARK: - Authenticated helpers
 
     private func authorizedRequest(
         path: String,
@@ -128,12 +125,9 @@ struct APIClient {
         )
     }
 
-    // MARK: - Labs
-
     func todayLab(token: String, lang: String = "fr") async throws -> TodayResponse {
         try await performAuthorized(
-            path: "api/labs/today",
-            token: token,
+            path: "api/labs/today", token: token,
             query: [URLQueryItem(name: "lang", value: lang)],
             as: TodayResponse.self
         )
@@ -141,8 +135,7 @@ struct APIClient {
 
     func getLab(token: String, id: String, lang: String = "fr") async throws -> Lab {
         let decoded: LabDetailResponse = try await performAuthorized(
-            path: "api/labs/\(id)",
-            token: token,
+            path: "api/labs/\(id)", token: token,
             query: [URLQueryItem(name: "lang", value: lang)],
             as: LabDetailResponse.self
         )
@@ -153,10 +146,7 @@ struct APIClient {
         var query = [URLQueryItem(name: "lang", value: lang)]
         if let month { query.append(URLQueryItem(name: "month", value: String(month))) }
         let decoded: LabListResponse = try await performAuthorized(
-            path: "api/labs",
-            token: token,
-            query: query,
-            as: LabListResponse.self
+            path: "api/labs", token: token, query: query, as: LabListResponse.self
         )
         return decoded.labs ?? []
     }
@@ -164,19 +154,14 @@ struct APIClient {
     func submitFlag(token: String, labId: String, flag: String) async throws -> SubmitFlagResponse {
         let body = try JSONEncoder().encode(SubmitFlagRequest(flag: flag))
         return try await performAuthorized(
-            path: "api/labs/\(labId)/submit",
-            method: "POST",
-            token: token,
-            body: body,
+            path: "api/labs/\(labId)/submit", method: "POST", token: token, body: body,
             as: SubmitFlagResponse.self
         )
     }
 
     func getHints(token: String, labId: String, lang: String = "fr") async throws -> HintResponse {
         try await performAuthorized(
-            path: "api/labs/\(labId)/hints",
-            method: "POST",
-            token: token,
+            path: "api/labs/\(labId)/hints", method: "POST", token: token,
             query: [URLQueryItem(name: "lang", value: lang)],
             as: HintResponse.self
         )
@@ -184,15 +169,12 @@ struct APIClient {
 
     func leaderboard(token: String, period: String = "all") async throws -> [LeaderboardEntry] {
         let decoded: LeaderboardResponse = try await performAuthorized(
-            path: "api/leaderboard",
-            token: token,
+            path: "api/leaderboard", token: token,
             query: [URLQueryItem(name: "period", value: period)],
             as: LeaderboardResponse.self
         )
         return decoded.resolved
     }
-
-    // MARK: - Friends
 
     func getFriends(token: String) async throws -> FriendsResponse {
         try await performAuthorized(path: "api/friends", token: token, as: FriendsResponse.self)
@@ -221,6 +203,22 @@ struct APIClient {
             let newToken = try await refreshAccessToken()
             try KeychainStore.saveToken(newToken)
             let retry = try authorizedRequest(path: path, method: "POST", token: newToken)
+            let (_, resp2) = try await URLSession.shared.data(for: retry)
+            try SessionHTTPGuard.validate(resp2, requestPath: retry.url?.path ?? "")
+            return
+        }
+        try SessionHTTPGuard.validate(resp, requestPath: req.url?.path ?? "")
+    }
+
+    func deleteAccount(token: String, confirmPseudo: String) async throws {
+        let body = try JSONEncoder().encode(DeleteAccountRequest(confirmPseudo: confirmPseudo))
+        let path = "api/me"
+        let req = try authorizedRequest(path: path, method: "DELETE", token: token, body: body)
+        let (_, resp) = try await URLSession.shared.data(for: req)
+        if let http = resp as? HTTPURLResponse, http.statusCode == 401 {
+            let newToken = try await refreshAccessToken()
+            try KeychainStore.saveToken(newToken)
+            let retry = try authorizedRequest(path: path, method: "DELETE", token: newToken, body: body)
             let (_, resp2) = try await URLSession.shared.data(for: retry)
             try SessionHTTPGuard.validate(resp2, requestPath: retry.url?.path ?? "")
             return
@@ -293,7 +291,6 @@ final class SessionStore: ObservableObject {
         isSaving = true
         errorMessage = nil
         defer { isSaving = false }
-
         do {
             profile = try await api.patchMe(
                 token: token,
@@ -310,5 +307,21 @@ final class SessionStore: ObservableObject {
         KeychainStore.clearToken()
         profile = nil
         isAuthenticated = false
+    }
+
+    func deleteAccount(confirmPseudo: String) async -> Bool {
+        guard let token = KeychainStore.readToken() else {
+            logout()
+            return false
+        }
+        errorMessage = nil
+        do {
+            try await api.deleteAccount(token: token, confirmPseudo: confirmPseudo)
+            logout()
+            return true
+        } catch {
+            errorMessage = error.localizedDescription
+            return false
+        }
     }
 }
