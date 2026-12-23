@@ -47,6 +47,41 @@ struct UserProfile: Codable, Equatable {
     var emailReminders: Bool?
     var username: String?
     var xp: Int?
+
+    enum CodingKeys: String, CodingKey {
+        case id, email, certificateName, emailReminders, username, xp, pseudo
+    }
+
+    init(id: String? = nil, email: String? = nil, certificateName: String? = nil,
+         emailReminders: Bool? = nil, username: String? = nil, xp: Int? = nil) {
+        self.id = id
+        self.email = email
+        self.certificateName = certificateName
+        self.emailReminders = emailReminders
+        self.username = username
+        self.xp = xp
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decodeIfPresent(String.self, forKey: .id)
+        email = try c.decodeIfPresent(String.self, forKey: .email)
+        certificateName = try c.decodeIfPresent(String.self, forKey: .certificateName)
+        emailReminders = try c.decodeIfPresent(Bool.self, forKey: .emailReminders)
+        username = try c.decodeIfPresent(String.self, forKey: .username)
+            ?? c.decodeIfPresent(String.self, forKey: .pseudo)
+        xp = try c.decodeIfPresent(Int.self, forKey: .xp)
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encodeIfPresent(id, forKey: .id)
+        try c.encodeIfPresent(email, forKey: .email)
+        try c.encodeIfPresent(certificateName, forKey: .certificateName)
+        try c.encodeIfPresent(emailReminders, forKey: .emailReminders)
+        try c.encodeIfPresent(username, forKey: .username)
+        try c.encodeIfPresent(xp, forKey: .xp)
+    }
 }
 
 struct AuthMeResponse: Codable {
@@ -68,8 +103,6 @@ struct LoginResponse: Codable {
     let token: String?
     var resolvedToken: String? { accessToken ?? token }
 }
-
-// MARK: - Labs
 
 struct LabChallenge: Codable, Equatable {
     let type: String?
@@ -225,4 +258,8 @@ struct FriendsResponse: Codable {
 
 struct InviteFriendRequest: Codable {
     let pseudo: String
+}
+
+struct DeleteAccountRequest: Codable {
+    let confirmPseudo: String
 }
