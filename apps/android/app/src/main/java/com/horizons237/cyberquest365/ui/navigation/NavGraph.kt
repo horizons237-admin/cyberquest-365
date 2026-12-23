@@ -17,6 +17,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.annotation.StringRes
+import com.horizons237.cyberquest365.R
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
@@ -43,12 +46,17 @@ sealed class Screen(val route: String) {
     data object Profile : Screen("profile")
 }
 
-data class BottomNavItem(val screen: Screen, val label: String, val selectedIcon: ImageVector, val unselectedIcon: ImageVector)
+data class BottomNavItem(
+    val screen: Screen,
+    @StringRes val labelRes: Int,
+    val selectedIcon: ImageVector,
+    val unselectedIcon: ImageVector
+)
 
 val bottomNavItems = listOf(
-    BottomNavItem(Screen.Home, "Accueil", Icons.Filled.Home, Icons.Outlined.Home),
-    BottomNavItem(Screen.Leaderboard, "Classement", Icons.Filled.EmojiEvents, Icons.Outlined.EmojiEvents),
-    BottomNavItem(Screen.Profile, "Profil", Icons.Filled.Person, Icons.Outlined.Person)
+    BottomNavItem(Screen.Home, R.string.home, Icons.Filled.Home, Icons.Outlined.Home),
+    BottomNavItem(Screen.Leaderboard, R.string.leaderboard, Icons.Filled.EmojiEvents, Icons.Outlined.EmojiEvents),
+    BottomNavItem(Screen.Profile, R.string.profile, Icons.Filled.Person, Icons.Outlined.Person)
 )
 
 @Composable
@@ -102,8 +110,8 @@ fun AppNavGraph(deepLinkLabId: String? = null,
                                     restoreState = true
                                 }
                             },
-                            icon = { Icon(if (selected) item.selectedIcon else item.unselectedIcon, contentDescription = item.label) },
-                            label = { Text(item.label) }
+                            icon = { Icon(if (selected) item.selectedIcon else item.unselectedIcon, contentDescription = stringResource(item.labelRes)) },
+                            label = { Text(stringResource(item.labelRes)) }
                         )
                     }
                 }
