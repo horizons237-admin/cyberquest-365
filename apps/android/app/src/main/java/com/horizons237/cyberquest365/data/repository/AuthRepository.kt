@@ -1,6 +1,7 @@
 package com.horizons237.cyberquest365.data.repository
 
 import com.horizons237.cyberquest365.data.api.ApiService
+import com.horizons237.cyberquest365.data.api.NetworkModule
 import com.horizons237.cyberquest365.data.model.*
 
 class AuthRepository(
@@ -56,10 +57,12 @@ class AuthRepository(
         try { fcmRepo?.unregisterToken() } catch (_: Exception) {}
         try { api.logout() } catch (_: Exception) {}
         tokenRepo.clearSession()
+        NetworkModule.clearCookies()
     }
 
     suspend fun clearLocalSession() {
         tokenRepo.clearSession()
+        NetworkModule.clearCookies()
     }
 
     suspend fun me(): Result<MeResponse> {
