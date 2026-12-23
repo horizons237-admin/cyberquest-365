@@ -39,6 +39,18 @@ struct APIClient {
         return token
     }
 
+    func register(email: String, username: String, password: String) async throws -> String {
+        var req = URLRequest(url: baseURL.appendingPathComponent("api/auth/register"))
+        req.httpMethod = "POST"
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.httpBody = try JSONEncoder().encode(RegisterRequest(email: email, pseudo: username, password: password))
+        let (data, resp) = try await URLSession.shared.data(for: req)
+        try SessionHTTPGuard.validate(resp, requestPath: req.url?.path ?? "")
+        let decoded = try JSONDecoder().decode(LoginResponse.self, from: data)
+        guard let token = decoded.resolvedToken, !token.isEmpty else { throw APIError.unauthorized }
+        return token
+    }
+
     /// Cookie-based refresh when the server sets a refresh session cookie.
     @discardableResult
     func refreshAccessToken() async throws -> String {
@@ -179,6 +191,42 @@ struct APIClient {
         )
         return decoded.resolved
     }
+
+    // MARK: - Friends
+
+    func getFriends(token: String) async throws -> FriendsResponse {
+        try await performAuthorized(path: "api/friends", token: token, as: FriendsResponse.self)
+    }
+
+    func inviteFriend(token: String, pseudo: String) async throws {
+        let body = try JSONEncoder().encode(InviteFriendRequest(pseudo: pseudo))
+        let req = try authorizedRequest(path: "api/friends", method: "POST", token: token, body: body)
+        let (_, resp) = try await URLSession.shared.data(for: req)
+        if let http = resp as? HTTPURLResponse, http.statusCode == 401 {
+            let newToken = try await refreshAccessToken()
+            try KeychainStore.saveToken(newToken)
+            let retry = try authorizedRequest(path: "api/friends", method: "POST", token: newToken, body: body)
+            let (_, resp2) = try await URLSession.shared.data(for: retry)
+            try SessionHTTPGuard.validate(resp2, requestPath: retry.url?.path ?? "")
+            return
+        }
+        try SessionHTTPGuard.validate(resp, requestPath: req.url?.path ?? "")
+    }
+
+    func acceptFriend(token: String, friendshipId: String) async throws {
+        let path = "api/friends/\(friendshipId)/accept"
+        let req = try authorizedRequest(path: path, method: "POST", token: token)
+        let (_, resp) = try await URLSession.shared.data(for: req)
+        if let http = resp as? HTTPURLResponse, http.statusCode == 401 {
+            let newToken = try await refreshAccessToken()
+            try KeychainStore.saveToken(newToken)
+            let retry = try authorizedRequest(path: path, method: "POST", token: newToken)
+            let (_, resp2) = try await URLSession.shared.data(for: retry)
+            try SessionHTTPGuard.validate(resp2, requestPath: retry.url?.path ?? "")
+            return
+        }
+        try SessionHTTPGuard.validate(resp, requestPath: req.url?.path ?? "")
+    }
 }
 
 @MainActor
@@ -189,6 +237,18 @@ final class SessionStore: ObservableObject {
     @Published var errorMessage: String?
 
     private let api = APIClient()
+
+    func register(email: String, username: String, password: String) async {
+        errorMessage = nil
+        do {
+            let token = try await api.register(email: email, username: username, password: password)
+            try KeychainStore.saveToken(token)
+            isAuthenticated = true
+            await hydrateProfile()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
 
     func login(email: String, password: String) async {
         errorMessage = nil
