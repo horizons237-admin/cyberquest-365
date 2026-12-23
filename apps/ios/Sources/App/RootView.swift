@@ -24,6 +24,8 @@ struct RootView: View {
                 }
                 .task {
                     await session.hydrateProfile()
+                    PushRegistration.shared.requestPermissionAndRegister()
+                    await PushRegistration.shared.syncWithBackendIfPossible()
                 }
             } else {
                 LoginView(session: session)
