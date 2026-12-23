@@ -13,14 +13,16 @@ on:
       - ".github/workflows/ios-ci.yml"
   workflow_dispatch:
 
+# Do not cancel-in-progress: macOS runners are scarce; cancelling loses queued slots.
 concurrency:
   group: ios-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
     name: Build iOS Simulator
     runs-on: macos-15
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 

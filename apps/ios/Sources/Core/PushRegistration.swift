@@ -1,4 +1,5 @@
 import Foundation
+import Combine
 import UserNotifications
 
 /// Registers for remote notifications and posts the device token to `POST /api/me/fcm-token`.
@@ -16,10 +17,8 @@ final class PushRegistration: ObservableObject {
     func requestPermissionAndRegister() {
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound]) { granted, _ in
             guard granted else { return }
-            DispatchQueue.main.async {
-                // UIApplication.shared.registerForRemoteNotifications() requires UIKit app lifecycle;
-                // call from CyberQuest365App via NotificationCenter or AppDelegate bridge when Firebase is wired.
-            }
+            // UIApplication.shared.registerForRemoteNotifications() requires UIKit app lifecycle;
+            // call from AppDelegate / UIApplicationDelegateAdaptor when Firebase is wired.
         }
     }
 
