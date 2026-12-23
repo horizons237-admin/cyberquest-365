@@ -18,7 +18,7 @@
     <string name="start_for_free">Start for free</string>
     <string name="no_credit_card">No credit card. Just curiosity.</string>
     <string name="xp">XP</string>
-    <string name="grade">Rank</string>
+    <string name="grade">Grade</string>
     <string name="difficulty">Difficulty</string>
     <string name="category">Category</string>
     <string name="submit_flag">Submit flag</string>
@@ -28,4 +28,18 @@
     <string name="error_network">Network error</string>
     <string name="login_success">Signed in successfully</string>
     <string name="register_success">Account created successfully</string>
+    <string name="open_sandbox">Open sandbox</string>
+    <string name="sandbox">Sandbox</string>
+    <string name="sandbox_desc">Isolated environment linked to this quest.</string>
+    <string name="theory">Theory</string>
+    <string name="session_expired">Session expired, please sign in again</string>
+    <string name="quest">Quest</string>
+    <string name="back">Back</string>
+    <string name="validate">Submit</string>
+    <string name="request_hint">Request a hint</string>
+    <string name="hint_n">Hint %1$d: %2$s</string>
+    <string name="lab_meta">%1$s · difficulty %2$d · %3$d XP</string>
+    <string name="lab_state">Status: %1$s</string>
+    <string name="flag_correct">Correct! +%1$d XP</string>
+    <string name="flag_incorrect">Incorrect</string>
 </resources>
