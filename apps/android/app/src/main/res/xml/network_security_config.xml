@@ -5,9 +5,18 @@
             <certificates src="system" />
         </trust-anchors>
     </base-config>
+
+    <!-- Production API host — SPKI pins (leaf + Let's Encrypt intermediate YE1) -->
     <domain-config cleartextTrafficPermitted="false">
         <domain includeSubdomains="true">cyberquest365.horizons237.info</domain>
+        <pin-set expiration="2027-06-01">
+            <!-- Leaf CN=cyberquest365.horizons237.info -->
+            <pin digest="SHA-256">msgShx01S2SmtHj6BUKV8T/w9aL18rHRdZYmyeTSY34=</pin>
+            <!-- Intermediate: Let's Encrypt YE1 (backup while leaf rotates) -->
+            <pin digest="SHA-256">brzvtCELCIZUo4sD/qPX0ccRtPsd3DY6RfmxpOU9oB4=</pin>
+        </pin-set>
     </domain-config>
+
     <!-- Emulator / local API only (product flavor "local") -->
     <domain-config cleartextTrafficPermitted="true">
         <domain includeSubdomains="false">10.0.2.2</domain>
