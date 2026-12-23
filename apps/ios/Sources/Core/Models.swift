@@ -1,12 +1,8 @@
 import SwiftUI
 
 enum ThemeMode: String, CaseIterable, Identifiable {
-    case system
-    case light
-    case dark
-
+    case system, light, dark
     var id: String { rawValue }
-
     var colorScheme: ColorScheme? {
         switch self {
         case .system: return nil
@@ -14,7 +10,6 @@ enum ThemeMode: String, CaseIterable, Identifiable {
         case .dark: return .dark
         }
     }
-
     var label: String {
         switch self {
         case .system: return "Système"
@@ -25,13 +20,8 @@ enum ThemeMode: String, CaseIterable, Identifiable {
 }
 
 enum AppLocale: String, CaseIterable, Identifiable {
-    case system
-    case fr
-    case en
-    case de
-
+    case system, fr, en, de
     var id: String { rawValue }
-
     var locale: Locale? {
         switch self {
         case .system: return nil
@@ -40,7 +30,6 @@ enum AppLocale: String, CaseIterable, Identifiable {
         case .de: return Locale(identifier: "de")
         }
     }
-
     var label: String {
         switch self {
         case .system: return "Système"
@@ -56,6 +45,8 @@ struct UserProfile: Codable, Equatable {
     let email: String?
     var certificateName: String?
     var emailReminders: Bool?
+    var username: String?
+    var xp: Int?
 }
 
 struct AuthMeResponse: Codable {
@@ -76,4 +67,111 @@ struct LoginResponse: Codable {
     let accessToken: String?
     let token: String?
     var resolvedToken: String? { accessToken ?? token }
+}
+
+// MARK: - Labs
+
+struct LabChallenge: Codable, Equatable {
+    let type: String?
+    let url: String?
+    let sandboxUrl: String?
+}
+
+struct Lab: Codable, Identifiable, Equatable {
+    let id: String
+    let dayOfYear: Int?
+    let month: Int?
+    let dayOfMonth: Int?
+    let title: String
+    let category: String?
+    let difficulty: Int?
+    let xp: Int?
+    let unlockAt: String?
+    let maxScore: Int?
+    let playable: Bool?
+    let state: String?
+    let score: Int?
+    let xpEarned: Int?
+    let description: String?
+    let isToday: Bool?
+    let content: String?
+    let flagFormat: String?
+    let theory: String?
+    let challenge: LabChallenge?
+}
+
+struct LabSummary: Codable, Identifiable, Equatable {
+    let id: String
+    let dayOfYear: Int?
+    let month: Int?
+    let dayOfMonth: Int?
+    let title: String
+    let category: String?
+    let difficulty: Int?
+    let xp: Int?
+    let state: String?
+    let score: Int?
+    let playable: Bool?
+}
+
+struct Season: Codable {
+    let start: String?
+    let resetAt: String?
+    let testPhase: Bool?
+}
+
+struct NextLab: Codable {
+    let id: String?
+    let dayOfYear: Int?
+    let title: String?
+    let category: String?
+    let unlockAt: String?
+}
+
+struct TodayResponse: Codable {
+    let now: String?
+    let season: Season?
+    let today: Lab?
+    let next: NextLab?
+}
+
+struct LabDetailResponse: Codable {
+    let lab: Lab
+}
+
+struct LabListResponse: Codable {
+    let labs: [LabSummary]?
+    let total: Int?
+}
+
+struct SubmitFlagRequest: Codable {
+    let flag: String
+}
+
+struct SubmitFlagResponse: Codable {
+    let success: Bool?
+    let message: String?
+    let score: Int?
+    let xpEarned: Int?
+    let correct: Bool?
+}
+
+struct HintResponse: Codable {
+    let hints: [String]?
+    let remaining: Int?
+}
+
+struct LeaderboardEntry: Codable, Identifiable {
+    var id: String { username ?? UUID().uuidString }
+    let username: String?
+    let xp: Int?
+    let grade: String?
+    let solved: Int?
+    let labsDone: Int?
+}
+
+struct LeaderboardResponse: Codable {
+    let entries: [LeaderboardEntry]?
+    let leaderboard: [LeaderboardEntry]?
+    var resolved: [LeaderboardEntry] { entries ?? leaderboard ?? [] }
 }
