@@ -1,10 +1,10 @@
 import Foundation
+import UIKit
 import Combine
 import UserNotifications
 
 /// Registers for remote notifications and posts the device token to `POST /api/me/fcm-token`.
 /// Full FCM delivery on iOS still requires Firebase (`GoogleService-Info.plist`) + APNs key in Firebase Console.
-/// Until then, the API acknowledges the token (see `apps/api/src/routes/fcm.ts`).
 @MainActor
 final class PushRegistration: ObservableObject {
     static let shared = PushRegistration()
@@ -17,8 +17,9 @@ final class PushRegistration: ObservableObject {
     func requestPermissionAndRegister() {
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound]) { granted, _ in
             guard granted else { return }
-            // UIApplication.shared.registerForRemoteNotifications() requires UIKit app lifecycle;
-            // call from AppDelegate / UIApplicationDelegateAdaptor when Firebase is wired.
+            DispatchQueue.main.async {
+                UIApplication.shared.registerForRemoteNotifications()
+            }
         }
     }
 
@@ -36,7 +37,7 @@ final class PushRegistration: ObservableObject {
         do {
             try await api.registerFcmToken(token: auth, fcmToken: push)
         } catch {
-            // Non-fatal: backend may be unreachable offline
+            // Non-fatal
         }
     }
 

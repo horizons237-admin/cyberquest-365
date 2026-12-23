@@ -9,6 +9,8 @@ struct ProfileView: View {
     @State private var emailReminders = false
     @State private var deleteConfirm = ""
     @State private var deleting = false
+    @State private var issuingCert = false
+    @State private var issuedCertificate: CertificateInfo?
 
     var body: some View {
         Form {
@@ -38,6 +40,35 @@ struct ProfileView: View {
                     }
                 }
                 .disabled(session.isSaving)
+            }
+
+            Section("Certificat") {
+                Text("Après un minimum de labs validés, tu peux générer un certificat nominatif.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                if let cert = issuedCertificate {
+                    LabeledContent("Code", value: cert.code ?? "—")
+                    if let name = cert.recipientName {
+                        LabeledContent("Nom", value: name)
+                    }
+                    if let at = cert.issuedAt {
+                        LabeledContent("Émis", value: at)
+                    }
+                }
+                Button {
+                    Task {
+                        issuingCert = true
+                        issuedCertificate = await session.issueCertificate()
+                        issuingCert = false
+                    }
+                } label: {
+                    if issuingCert {
+                        ProgressView()
+                    } else {
+                        Text("Générer mon certificat")
+                    }
+                }
+                .disabled(issuingCert)
             }
 
             Section("Apparence & Langue") {
