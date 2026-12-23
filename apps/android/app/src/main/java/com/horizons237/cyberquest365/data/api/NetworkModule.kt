@@ -33,15 +33,16 @@ object NetworkModule {
     }
 
     /**
-     * Optional SPKI pins for prod host. Leave empty until pins are generated:
-     *   openssl s_client -servername cyberquest365.horizons237.info -connect cyberquest365.horizons237.info:443 </dev/null 2>/dev/null \
-     *     | openssl x509 -pubkey -noout \
-     *     | openssl pkey -pubin -outform der \
-     *     | openssl dgst -sha256 -binary \
-     *     | openssl enc -base64
-     * When non-empty, CertificatePinner is attached to release traffic only.
+     * SPKI pins for prod host (must match res/xml/network_security_config.xml).
+     * Leaf + Let's Encrypt YE1 intermediate. Applied on release builds only.
+     * Rotate before pin-set expiration (2027-06-01) or leaf cert renewal without intermediate pin.
      */
-    private val PROD_PINS: List<String> = emptyList() // e.g. "sha256/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+    private val PROD_PINS: List<String> = listOf(
+        // Leaf CN=cyberquest365.horizons237.info
+        "sha256/msgShx01S2SmtHj6BUKV8T/w9aL18rHRdZYmyeTSY34=",
+        // Intermediate Let's Encrypt YE1
+        "sha256/brzvtCELCIZUo4sD/qPX0ccRtPsd3DY6RfmxpOU9oB4=",
+    )
 
     private fun maybeCertificatePinner(): CertificatePinner? {
         if (PROD_PINS.isEmpty() || BuildConfig.DEBUG) return null
