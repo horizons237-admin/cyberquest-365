@@ -25,8 +25,6 @@ struct APIClient {
         self.baseURL = URL(string: raw)!
     }
 
-    // MARK: - Auth
-
     func login(email: String, password: String) async throws -> String {
         var req = URLRequest(url: baseURL.appendingPathComponent("api/auth/login"))
         req.httpMethod = "POST"
@@ -210,6 +208,19 @@ struct APIClient {
         try SessionHTTPGuard.validate(resp, requestPath: req.url?.path ?? "")
     }
 
+    func registerFcmToken(token: String, fcmToken: String) async throws {
+        let body = try JSONEncoder().encode(FcmTokenRequest(token: fcmToken, platform: "ios"))
+        let req = try authorizedRequest(path: "api/me/fcm-token", method: "POST", token: token, body: body)
+        let (_, resp) = try await URLSession.shared.data(for: req)
+        try SessionHTTPGuard.validate(resp, requestPath: req.url?.path ?? "")
+    }
+
+    func unregisterFcmToken(token: String) async throws {
+        let req = try authorizedRequest(path: "api/me/fcm-token", method: "DELETE", token: token)
+        let (_, resp) = try await URLSession.shared.data(for: req)
+        try SessionHTTPGuard.validate(resp, requestPath: req.url?.path ?? "")
+    }
+
     func deleteAccount(token: String, confirmPseudo: String) async throws {
         let body = try JSONEncoder().encode(DeleteAccountRequest(confirmPseudo: confirmPseudo))
         let path = "api/me"
@@ -243,6 +254,7 @@ final class SessionStore: ObservableObject {
             try KeychainStore.saveToken(token)
             isAuthenticated = true
             await hydrateProfile()
+            await PushRegistration.shared.syncWithBackendIfPossible()
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -255,6 +267,7 @@ final class SessionStore: ObservableObject {
             try KeychainStore.saveToken(token)
             isAuthenticated = true
             await hydrateProfile()
+            await PushRegistration.shared.syncWithBackendIfPossible()
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -304,6 +317,7 @@ final class SessionStore: ObservableObject {
     }
 
     func logout() {
+        Task { await PushRegistration.shared.unregisterFromBackend() }
         KeychainStore.clearToken()
         profile = nil
         isAuthenticated = false
