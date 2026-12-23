@@ -10,6 +10,14 @@ struct ProfileView: View {
 
     var body: some View {
         Form {
+            Section {
+                NavigationLink {
+                    FriendsView()
+                } label: {
+                    Label("Amis", systemImage: "person.2")
+                }
+            }
+
             Section(String(localized: "profile.title")) {
                 TextField(String(localized: "profile.certificate_name"), text: $certificateName)
                 Toggle(String(localized: "profile.email_reminders"), isOn: $emailReminders)
