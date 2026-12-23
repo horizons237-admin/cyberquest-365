@@ -1,23 +1,42 @@
 package com.horizons237.cyberquest365.data.api
 
-import com.horizons237.cyberquest365.BuildConfig
-import com.horizons237.cyberquest365.data.repository.TokenRepository
-import okhttp3.Interceptor
-import okhttp3.OkHttpClient
-import okhttp3.logging.HttpLoggingInterceptor
-import retrofit2.Retrofit
-import retrofit2.converter.gson.GsonConverterFactory
+import android.content.Context
+import com.google.gson.Gson
 import com.google.gson.GsonBuilder
 import com.google.gson.JsonDeserializationContext
 import com.google.gson.JsonDeserializer
 import com.google.gson.JsonElement
+import com.horizons237.cyberquest365.BuildConfig
+import com.horizons237.cyberquest365.data.model.AuthResponse
+import com.horizons237.cyberquest365.data.repository.TokenRepository
+import okhttp3.Authenticator
+import okhttp3.Interceptor
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.Response
+import okhttp3.Route
+import okhttp3.logging.HttpLoggingInterceptor
+import retrofit2.Retrofit
+import retrofit2.converter.gson.GsonConverterFactory
 import java.lang.reflect.Type
-
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 
 object NetworkModule {
 
-    fun createApiService(tokenRepository: TokenRepository): ApiService {
+    @Volatile
+    private var cookieJar: PersistentCookieJar? = null
+
+    fun clearCookies() {
+        cookieJar?.clear()
+    }
+
+    fun createApiService(context: Context, tokenRepository: TokenRepository): ApiService {
+        val jar = PersistentCookieJar(context.applicationContext)
+        cookieJar = jar
+
+        val refreshing = AtomicBoolean(false)
+
         val authInterceptor = Interceptor { chain ->
             val original = chain.request()
             val token = tokenRepository.getAccessTokenSync()
@@ -31,19 +50,63 @@ object NetworkModule {
                     .header("Accept", "application/json")
                     .build()
             }
-            val response = chain.proceed(request)
-            val path = original.url.encodedPath
+            chain.proceed(request)
+        }
+
+        // Bare client for refresh (no authenticator → no retry loop)
+        val refreshClient = OkHttpClient.Builder()
+            .cookieJar(jar)
+            .connectTimeout(20, TimeUnit.SECONDS)
+            .readTimeout(20, TimeUnit.SECONDS)
+            .build()
+
+        val authenticator = Authenticator { _: Route?, response: Response ->
+            if (responseCount(response) >= 2) return@Authenticator null
+
+            val path = response.request.url.encodedPath
             val isAuthEndpoint = path.endsWith("/api/auth/login") ||
                 path.endsWith("/api/auth/register") ||
                 path.endsWith("/api/auth/refresh") ||
                 path.endsWith("/api/auth/logout")
-            if (response.code == 401 && !isAuthEndpoint) {
-                kotlinx.coroutines.runBlocking {
-                    tokenRepository.clearSession()
+            if (isAuthEndpoint) return@Authenticator null
+
+            if (!refreshing.compareAndSet(false, true)) return@Authenticator null
+
+            try {
+                val base = BuildConfig.BASE_URL.trimEnd('/')
+                val refreshReq = Request.Builder()
+                    .url("$base/api/auth/refresh")
+                    .post(okhttp3.RequestBody.create(null, ByteArray(0)))
+                    .header("Accept", "application/json")
+                    .build()
+                refreshClient.newCall(refreshReq).execute().use { refreshResp ->
+                    if (!refreshResp.isSuccessful) {
+                        failSession(tokenRepository)
+                        return@Authenticator null
+                    }
+                    val bodyStr = refreshResp.body?.string().orEmpty()
+                    val newToken = try {
+                        Gson().fromJson(bodyStr, AuthResponse::class.java)?.accessToken
+                    } catch (_: Exception) {
+                        null
+                    }
+                    if (newToken.isNullOrBlank()) {
+                        failSession(tokenRepository)
+                        return@Authenticator null
+                    }
+                    kotlinx.coroutines.runBlocking {
+                        tokenRepository.updateAccessToken(newToken)
+                    }
+                    response.request.newBuilder()
+                        .header("Authorization", "Bearer $newToken")
+                        .build()
                 }
-                SessionExpiredBus.notifyExpired()
+            } catch (_: Exception) {
+                failSession(tokenRepository)
+                null
+            } finally {
+                refreshing.set(false)
             }
-            response
         }
 
         val logging = HttpLoggingInterceptor().apply {
@@ -54,7 +117,9 @@ object NetworkModule {
         }
 
         val client = OkHttpClient.Builder()
+            .cookieJar(jar)
             .addInterceptor(authInterceptor)
+            .authenticator(authenticator)
             .addInterceptor(logging)
             .connectTimeout(30, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)
@@ -63,13 +128,31 @@ object NetworkModule {
         return Retrofit.Builder()
             .baseUrl(BuildConfig.BASE_URL)
             .client(client)
-            .addConverterFactory(GsonConverterFactory.create(
-                GsonBuilder()
-                    .registerTypeAdapter(String::class.java, GradeLenientStringDeserializer())
-                    .create()
-            ))
+            .addConverterFactory(
+                GsonConverterFactory.create(
+                    GsonBuilder()
+                        .registerTypeAdapter(String::class.java, GradeLenientStringDeserializer())
+                        .create()
+                )
+            )
             .build()
             .create(ApiService::class.java)
+    }
+
+    private fun failSession(tokenRepository: TokenRepository) {
+        kotlinx.coroutines.runBlocking { tokenRepository.clearSession() }
+        clearCookies()
+        SessionExpiredBus.notifyExpired()
+    }
+
+    private fun responseCount(response: Response): Int {
+        var result = 1
+        var prior = response.priorResponse
+        while (prior != null) {
+            result++
+            prior = prior.priorResponse
+        }
+        return result
     }
 }
 
