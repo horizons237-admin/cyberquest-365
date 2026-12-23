@@ -4,12 +4,14 @@ enum APIError: LocalizedError {
     case invalidURL
     case unauthorized
     case httpError(Int)
+    case message(String)
 
     var errorDescription: String? {
         switch self {
         case .invalidURL: return "URL API invalide"
         case .unauthorized: return "Session expirée"
         case .httpError(let code): return "Erreur HTTP \(code)"
+        case .message(let m): return m
         }
     }
 }
@@ -19,55 +21,164 @@ struct APIClient {
 
     init() {
         let configured = Bundle.main.object(forInfoDictionaryKey: "CQ365ApiBaseURL") as? String
-        self.baseURL = URL(string: configured ?? "https://cyberquest365.horizons237.info")!
+        let raw = (configured ?? "https://cyberquest365.horizons237.info").trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        self.baseURL = URL(string: raw)!
     }
+
+    // MARK: - Auth
 
     func login(email: String, password: String) async throws -> String {
         var req = URLRequest(url: baseURL.appendingPathComponent("api/auth/login"))
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.httpBody = try JSONEncoder().encode(LoginRequest(email: email, password: password))
-
         let (data, resp) = try await URLSession.shared.data(for: req)
         try SessionHTTPGuard.validate(resp, requestPath: req.url?.path ?? "")
         let decoded = try JSONDecoder().decode(LoginResponse.self, from: data)
-        guard let token = decoded.resolvedToken, !token.isEmpty else {
-            throw APIError.unauthorized
-        }
+        guard let token = decoded.resolvedToken, !token.isEmpty else { throw APIError.unauthorized }
         return token
     }
 
-    func fetchMe(token: String) async throws -> UserProfile {
-        var req = URLRequest(url: baseURL.appendingPathComponent("api/auth/me"))
-        req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-
+    /// Cookie-based refresh when the server sets a refresh session cookie.
+    @discardableResult
+    func refreshAccessToken() async throws -> String {
+        var req = URLRequest(url: baseURL.appendingPathComponent("api/auth/refresh"))
+        req.httpMethod = "POST"
+        req.setValue("application/json", forHTTPHeaderField: "Accept")
+        req.httpBody = Data()
         let (data, resp) = try await URLSession.shared.data(for: req)
         try SessionHTTPGuard.validate(resp, requestPath: req.url?.path ?? "")
-        let decoded = try JSONDecoder().decode(AuthMeResponse.self, from: data)
-        if let user = decoded.user {
-            return user
+        let decoded = try JSONDecoder().decode(LoginResponse.self, from: data)
+        guard let token = decoded.resolvedToken, !token.isEmpty else { throw APIError.unauthorized }
+        return token
+    }
+
+    // MARK: - Authenticated helpers
+
+    private func authorizedRequest(
+        path: String,
+        method: String = "GET",
+        token: String,
+        query: [URLQueryItem] = [],
+        body: Data? = nil
+    ) throws -> URLRequest {
+        var components = URLComponents(url: baseURL.appendingPathComponent(path), resolvingAgainstBaseURL: false)!
+        if !query.isEmpty { components.queryItems = query }
+        guard let url = components.url else { throw APIError.invalidURL }
+        var req = URLRequest(url: url)
+        req.httpMethod = method
+        req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        req.setValue("application/json", forHTTPHeaderField: "Accept")
+        if let body {
+            req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            req.httpBody = body
         }
-        return try JSONDecoder().decode(UserProfile.self, from: data)
+        return req
+    }
+
+    private func performAuthorized<T: Decodable>(
+        path: String,
+        method: String = "GET",
+        token: String,
+        query: [URLQueryItem] = [],
+        body: Data? = nil,
+        as type: T.Type
+    ) async throws -> T {
+        let req = try authorizedRequest(path: path, method: method, token: token, query: query, body: body)
+        let (data, resp) = try await URLSession.shared.data(for: req)
+        if let http = resp as? HTTPURLResponse, http.statusCode == 401 {
+            let newToken = try await refreshAccessToken()
+            try KeychainStore.saveToken(newToken)
+            let retry = try authorizedRequest(path: path, method: method, token: newToken, query: query, body: body)
+            let (data2, resp2) = try await URLSession.shared.data(for: retry)
+            try SessionHTTPGuard.validate(resp2, requestPath: retry.url?.path ?? "")
+            return try JSONDecoder().decode(T.self, from: data2)
+        }
+        try SessionHTTPGuard.validate(resp, requestPath: req.url?.path ?? "")
+        return try JSONDecoder().decode(T.self, from: data)
+    }
+
+    func fetchMe(token: String) async throws -> UserProfile {
+        let decoded: AuthMeResponse = try await performAuthorized(path: "api/me", token: token, as: AuthMeResponse.self)
+        if let user = decoded.user { return user }
+        return try await performAuthorized(path: "api/me", token: token, as: UserProfile.self)
     }
 
     func patchMe(token: String, certificateName: String?, emailReminders: Bool?) async throws -> UserProfile {
-        var req = URLRequest(url: baseURL.appendingPathComponent("api/me"))
-        req.httpMethod = "PATCH"
-        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        req.httpBody = try JSONEncoder().encode(
-            PatchMePayload(certificateName: certificateName, emailReminders: emailReminders)
-        )
-
-        let (data, resp) = try await URLSession.shared.data(for: req)
-        try SessionHTTPGuard.validate(resp, requestPath: req.url?.path ?? "")
-        if let decoded = try? JSONDecoder().decode(AuthMeResponse.self, from: data), let user = decoded.user {
+        let body = try JSONEncoder().encode(PatchMePayload(certificateName: certificateName, emailReminders: emailReminders))
+        if let decoded = try? await performAuthorized(
+            path: "api/me", method: "PATCH", token: token, body: body, as: AuthMeResponse.self
+        ), let user = decoded.user {
             return user
         }
-        return try JSONDecoder().decode(UserProfile.self, from: data)
+        return try await performAuthorized(
+            path: "api/me", method: "PATCH", token: token, body: body, as: UserProfile.self
+        )
     }
 
+    // MARK: - Labs
 
+    func todayLab(token: String, lang: String = "fr") async throws -> TodayResponse {
+        try await performAuthorized(
+            path: "api/labs/today",
+            token: token,
+            query: [URLQueryItem(name: "lang", value: lang)],
+            as: TodayResponse.self
+        )
+    }
+
+    func getLab(token: String, id: String, lang: String = "fr") async throws -> Lab {
+        let decoded: LabDetailResponse = try await performAuthorized(
+            path: "api/labs/\(id)",
+            token: token,
+            query: [URLQueryItem(name: "lang", value: lang)],
+            as: LabDetailResponse.self
+        )
+        return decoded.lab
+    }
+
+    func listLabs(token: String, month: Int? = nil, lang: String = "fr") async throws -> [LabSummary] {
+        var query = [URLQueryItem(name: "lang", value: lang)]
+        if let month { query.append(URLQueryItem(name: "month", value: String(month))) }
+        let decoded: LabListResponse = try await performAuthorized(
+            path: "api/labs",
+            token: token,
+            query: query,
+            as: LabListResponse.self
+        )
+        return decoded.labs ?? []
+    }
+
+    func submitFlag(token: String, labId: String, flag: String) async throws -> SubmitFlagResponse {
+        let body = try JSONEncoder().encode(SubmitFlagRequest(flag: flag))
+        return try await performAuthorized(
+            path: "api/labs/\(labId)/submit",
+            method: "POST",
+            token: token,
+            body: body,
+            as: SubmitFlagResponse.self
+        )
+    }
+
+    func getHints(token: String, labId: String, lang: String = "fr") async throws -> HintResponse {
+        try await performAuthorized(
+            path: "api/labs/\(labId)/hints",
+            method: "POST",
+            token: token,
+            query: [URLQueryItem(name: "lang", value: lang)],
+            as: HintResponse.self
+        )
+    }
+
+    func leaderboard(token: String, period: String = "all") async throws -> [LeaderboardEntry] {
+        let decoded: LeaderboardResponse = try await performAuthorized(
+            path: "api/leaderboard",
+            token: token,
+            query: [URLQueryItem(name: "period", value: period)],
+            as: LeaderboardResponse.self
+        )
+        return decoded.resolved
+    }
 }
 
 @MainActor
@@ -115,7 +226,9 @@ final class SessionStore: ObservableObject {
             id: previous?.id,
             email: previous?.email,
             certificateName: certificateName,
-            emailReminders: emailReminders
+            emailReminders: emailReminders,
+            username: previous?.username,
+            xp: previous?.xp
         )
         isSaving = true
         errorMessage = nil
