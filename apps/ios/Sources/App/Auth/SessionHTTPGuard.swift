@@ -5,6 +5,7 @@ enum SessionHTTPGuard {
         guard let http = response as? HTTPURLResponse else { return }
 
         let isAuthEndpoint = requestPath.hasSuffix("/api/auth/login")
+            || requestPath.hasSuffix("/api/auth/register")
             || requestPath.hasSuffix("/api/auth/refresh")
 
         if http.statusCode == 401 && !isAuthEndpoint {

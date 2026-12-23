@@ -7,6 +7,8 @@ struct ProfileView: View {
 
     @State private var certificateName = ""
     @State private var emailReminders = false
+    @State private var deleteConfirm = ""
+    @State private var deleting = false
 
     var body: some View {
         Form {
@@ -62,10 +64,34 @@ struct ProfileView: View {
                     session.logout()
                 }
             }
+
+            Section("Zone dangereuse") {
+                Text("Saisis ton pseudo pour confirmer la suppression définitive du compte.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                TextField("Pseudo de confirmation", text: $deleteConfirm)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                Button("Supprimer mon compte", role: .destructive) {
+                    Task {
+                        deleting = true
+                        _ = await session.deleteAccount(confirmPseudo: deleteConfirm)
+                        deleting = false
+                    }
+                }
+                .disabled(deleting || !canDelete)
+            }
         }
         .navigationTitle(String(localized: "profile.title"))
         .onAppear { syncFromSession() }
         .onChange(of: session.profile) { _, _ in syncFromSession() }
+    }
+
+    private var canDelete: Bool {
+        guard let expected = session.profile?.username, !expected.isEmpty else {
+            return !deleteConfirm.isEmpty
+        }
+        return deleteConfirm.lowercased() == expected.lowercased()
     }
 
     private func syncFromSession() {
