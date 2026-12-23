@@ -10,6 +10,7 @@ import com.horizons237.cyberquest365.BuildConfig
 import com.horizons237.cyberquest365.data.model.AuthResponse
 import com.horizons237.cyberquest365.data.repository.TokenRepository
 import okhttp3.Authenticator
+import okhttp3.CertificatePinner
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -29,6 +30,26 @@ object NetworkModule {
 
     fun clearCookies() {
         cookieJar?.clear()
+    }
+
+    /**
+     * Optional SPKI pins for prod host. Leave empty until pins are generated:
+     *   openssl s_client -servername cyberquest365.horizons237.info -connect cyberquest365.horizons237.info:443 </dev/null 2>/dev/null \
+     *     | openssl x509 -pubkey -noout \
+     *     | openssl pkey -pubin -outform der \
+     *     | openssl dgst -sha256 -binary \
+     *     | openssl enc -base64
+     * When non-empty, CertificatePinner is attached to release traffic only.
+     */
+    private val PROD_PINS: List<String> = emptyList() // e.g. "sha256/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+
+    private fun maybeCertificatePinner(): CertificatePinner? {
+        if (PROD_PINS.isEmpty() || BuildConfig.DEBUG) return null
+        val b = CertificatePinner.Builder()
+        for (pin in PROD_PINS) {
+            b.add("cyberquest365.horizons237.info", pin)
+        }
+        return b.build()
     }
 
     fun createApiService(context: Context, tokenRepository: TokenRepository): ApiService {
@@ -116,14 +137,15 @@ object NetworkModule {
                 HttpLoggingInterceptor.Level.NONE
         }
 
-        val client = OkHttpClient.Builder()
+        val clientBuilder = OkHttpClient.Builder()
             .cookieJar(jar)
             .addInterceptor(authInterceptor)
             .authenticator(authenticator)
             .addInterceptor(logging)
             .connectTimeout(30, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)
-            .build()
+        maybeCertificatePinner()?.let { clientBuilder.certificatePinner(it) }
+        val client = clientBuilder.build()
 
         return Retrofit.Builder()
             .baseUrl(BuildConfig.BASE_URL)
