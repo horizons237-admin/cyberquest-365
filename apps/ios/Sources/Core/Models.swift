@@ -175,3 +175,39 @@ struct LeaderboardResponse: Codable {
     let leaderboard: [LeaderboardEntry]?
     var resolved: [LeaderboardEntry] { entries ?? leaderboard ?? [] }
 }
+
+struct RegisterRequest: Codable {
+    let email: String
+    let pseudo: String
+    let password: String
+}
+
+struct FriendEntry: Codable, Identifiable {
+    var id: String { friendshipId.isEmpty ? (pseudo + String(xp)) : friendshipId }
+    let friendshipId: String
+    let pseudo: String
+    let xp: Int
+    let solvedCount: Int
+
+    enum CodingKeys: String, CodingKey {
+        case friendshipId, pseudo, xp, solvedCount
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        friendshipId = try c.decodeIfPresent(String.self, forKey: .friendshipId) ?? ""
+        pseudo = try c.decodeIfPresent(String.self, forKey: .pseudo) ?? ""
+        xp = try c.decodeIfPresent(Int.self, forKey: .xp) ?? 0
+        solvedCount = try c.decodeIfPresent(Int.self, forKey: .solvedCount) ?? 0
+    }
+}
+
+struct FriendsResponse: Codable {
+    let friends: [FriendEntry]?
+    let incoming: [FriendEntry]?
+    let outgoing: [FriendEntry]?
+}
+
+struct InviteFriendRequest: Codable {
+    let pseudo: String
+}
