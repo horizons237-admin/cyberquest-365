@@ -7,9 +7,11 @@ import android.net.Uri
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.outlined.EmojiEvents
+import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.*
@@ -31,6 +33,7 @@ import com.horizons237.cyberquest365.CyberQuestApp
 import com.horizons237.cyberquest365.notifications.RequestNotificationPermission
 import com.horizons237.cyberquest365.ui.screens.auth.LoginScreen
 import com.horizons237.cyberquest365.ui.screens.auth.RegisterScreen
+import com.horizons237.cyberquest365.ui.screens.calendar.CalendarScreen
 import com.horizons237.cyberquest365.ui.screens.home.HomeScreen
 import com.horizons237.cyberquest365.ui.screens.lab.LabDetailScreen
 import com.horizons237.cyberquest365.ui.screens.leaderboard.LeaderboardScreen
@@ -41,6 +44,7 @@ sealed class Screen(val route: String) {
     data object Login : Screen("login")
     data object Register : Screen("register")
     data object Home : Screen("home")
+    data object Calendar : Screen("calendar")
     data object LabDetail : Screen("lab/{labId}") { fun create(labId: String) = "lab/$labId" }
     data object Leaderboard : Screen("leaderboard")
     data object Profile : Screen("profile")
@@ -55,6 +59,7 @@ data class BottomNavItem(
 
 val bottomNavItems = listOf(
     BottomNavItem(Screen.Home, R.string.home, Icons.Filled.Home, Icons.Outlined.Home),
+    BottomNavItem(Screen.Calendar, R.string.calendar, Icons.Filled.DateRange, Icons.Outlined.DateRange),
     BottomNavItem(Screen.Leaderboard, R.string.leaderboard, Icons.Filled.EmojiEvents, Icons.Outlined.EmojiEvents),
     BottomNavItem(Screen.Profile, R.string.profile, Icons.Filled.Person, Icons.Outlined.Person)
 )
@@ -133,6 +138,11 @@ fun AppNavGraph(deepLinkLabId: String? = null,
                 RegisterScreen(
                     onRegisterSuccess = { navController.navigate(Screen.Home.route) { popUpTo(Screen.Login.route) { inclusive = true } } },
                     onNavigateToLogin = { navController.popBackStack() }
+                )
+            }
+            composable(Screen.Calendar.route) {
+                CalendarScreen(
+                    onLabClick = { labId -> navController.navigate(Screen.LabDetail.create(labId)) }
                 )
             }
             composable(Screen.Home.route) {
