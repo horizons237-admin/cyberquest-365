@@ -263,3 +263,14 @@ struct InviteFriendRequest: Codable {
 struct DeleteAccountRequest: Codable {
     let confirmPseudo: String
 }
+
+struct FcmTokenRequest: Codable {
+    let token: String
+    let platform: String
+}
+
+struct FcmTokenResponse: Codable {
+    let ok: Bool?
+    let success: Bool?
+    let message: String?
+}
