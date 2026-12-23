@@ -42,4 +42,12 @@
     <string name="lab_state">Status: %1$s</string>
     <string name="flag_correct">Richtig! +%1$d XP</string>
     <string name="flag_incorrect">Falsch</string>
+
+    <string name="prev_month">Vorheriger Monat</string>
+    <string name="next_month">Nächster Monat</string>
+    <string name="lab_state_locked">Gesperrt</string>
+    <string name="lab_state_available">Verfügbar</string>
+    <string name="lab_state_solved">Gelöst</string>
+    <string name="lab_state_missed">Verpasst</string>
+    <string name="no_labs_month">Keine Quests in diesem Monat</string>
 </resources>
