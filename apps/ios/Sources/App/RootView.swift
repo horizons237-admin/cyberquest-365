@@ -8,12 +8,19 @@ struct RootView: View {
         Group {
             if session.isAuthenticated {
                 TabView {
+                    HomeView(session: session)
+                        .tabItem { Label("Accueil", systemImage: "house.fill") }
+
+                    CalendarView()
+                        .tabItem { Label("Calendrier", systemImage: "calendar") }
+
+                    LeaderboardView()
+                        .tabItem { Label("Classement", systemImage: "trophy.fill") }
+
                     NavigationStack {
                         ProfileView(session: session)
                     }
-                    .tabItem {
-                        Label(String(localized: "profile.title"), systemImage: "person.crop.circle")
-                    }
+                    .tabItem { Label("Profil", systemImage: "person.crop.circle") }
                 }
                 .task {
                     await session.hydrateProfile()
