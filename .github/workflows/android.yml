@@ -22,8 +22,8 @@ defaults:
     working-directory: apps/android
 
 jobs:
-  build:
-    name: Build APK
+  test-and-build:
+    name: Unit tests + prodDebug APK
     runs-on: ubuntu-latest
 
     steps:
@@ -53,14 +53,7 @@ jobs:
           yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null || true
           set -o pipefail
           "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
-      - name: Install Android SDK packages
-        run: |
-          set -e
-          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
-          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
-          [ -x "$SDKMANAGER" ] || SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -name sdkmanager -type f 2>/dev/null | head -n1)"
-          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null || true
-          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew || true
 
@@ -87,6 +80,7 @@ jobs:
           fi
           test -s "$JAR"
           chmod +x "$DIR/gradlew" || true
+
       - name: Cache Gradle
         uses: actions/cache@v5
         with:
@@ -100,19 +94,24 @@ jobs:
       - name: Create local.properties
         run: echo "sdk.dir=$ANDROID_HOME" > local.properties
 
-      - name: Build debug APK
-        run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
+      # Product flavors require explicit variant: assembleDebug alone fails after flavors
+      - name: Unit tests (prodDebug)
+        run: ./gradlew :app:testProdDebugUnitTest --no-daemon --stacktrace
 
-      - name: Upload debug APK
+      - name: Build prodDebug APK
+        run: ./gradlew :app:assembleProdDebug --no-daemon --stacktrace
+
+      - name: Upload prodDebug APK
         uses: actions/upload-artifact@v5
         with:
-          name: app-debug
-          path: apps/android/app/build/outputs/apk/debug/app-debug.apk
+          name: app-prod-debug
+          path: |
+            apps/android/app/build/outputs/apk/prod/debug/*.apk
           if-no-files-found: error
           retention-days: 14
 
   build-release:
-    name: Build release APK (unsigned)
+    name: Build prodRelease APK (unsigned)
     runs-on: ubuntu-latest
     if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
 
@@ -143,14 +142,7 @@ jobs:
           yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null || true
           set -o pipefail
           "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
-      - name: Install Android SDK packages
-        run: |
-          set -e
-          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
-          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
-          [ -x "$SDKMANAGER" ] || SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -name sdkmanager -type f 2>/dev/null | head -n1)"
-          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null || true
-          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew || true
 
@@ -177,6 +169,7 @@ jobs:
           fi
           test -s "$JAR"
           chmod +x "$DIR/gradlew" || true
+
       - name: Cache Gradle
         uses: actions/cache@v5
         with:
@@ -190,13 +183,14 @@ jobs:
       - name: Create local.properties
         run: echo "sdk.dir=$ANDROID_HOME" > local.properties
 
-      - name: Build release APK
-        run: ./gradlew :app:assembleRelease --no-daemon --stacktrace
+      - name: Build prodRelease APK
+        run: ./gradlew :app:assembleProdRelease --no-daemon --stacktrace
 
-      - name: Upload release APK
+      - name: Upload prodRelease APK
         uses: actions/upload-artifact@v5
         with:
-          name: app-release-unsigned
-          path: apps/android/app/build/outputs/apk/release/*.apk
+          name: app-prod-release-unsigned
+          path: |
+            apps/android/app/build/outputs/apk/prod/release/*.apk
           if-no-files-found: error
           retention-days: 14
