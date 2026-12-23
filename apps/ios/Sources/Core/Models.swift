@@ -274,3 +274,13 @@ struct FcmTokenResponse: Codable {
     let success: Bool?
     let message: String?
 }
+
+struct CertificateInfo: Codable, Equatable {
+    let code: String?
+    let recipientName: String?
+    let issuedAt: String?
+}
+
+struct CertificateResponse: Codable {
+    let certificate: CertificateInfo?
+}
