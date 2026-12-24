@@ -15,7 +15,7 @@ import {
   googleAuthUrl,
   googleEnabled,
   googleProfileFromCode,
-  verifyGoogleState,
+  parseGoogleState,
   type GoogleProfile,
 } from '../utils/google.js';
 import type { AuthRequest } from '../middleware/auth.js';
@@ -138,25 +138,29 @@ router.post('/login', validate(loginSchema), async (req, res, next) => {
 
 /**
  * Google OAuth (authorization code flow).
- * GET /api/auth/google → 302 to Google consent (disabled → 404).
- * GET /api/auth/google/callback?code&state → 302 to /auth/google?token=...
+ * GET /api/auth/google?client=mobile → deep link cyberquest://auth?token=… after callback.
+ * GET /api/auth/google/callback?code&state → 302 web or mobile.
  */
 /** Public flag so the web can show/hide the "Sign in with Google" button. */
 router.get('/google/enabled', (_req, res) => {
   res.json({ enabled: googleEnabled() });
 });
 
-router.get('/google', (_req, res, next) => {
+router.get('/google', (req, res, next) => {
   if (!googleEnabled()) return next(Errors.notFound('google'));
-  res.redirect(googleAuthUrl());
+  const client = req.query.client === 'mobile' ? 'mobile' : 'web';
+  res.redirect(googleAuthUrl(client));
 });
 
 router.get('/google/callback', async (req, res, next) => {
   try {
     const { code, state, error } = req.query as Record<string, string | undefined>;
-    // Validate the callback before checking configuration (no config leak, consistent errors).
     if (error) return next(Errors.badRequest('error.googleCancelled'));
-    if (!code || !state || !verifyGoogleState(state)) {
+    if (!code || !state) {
+      return next(Errors.badRequest('error.googleInvalidState'));
+    }
+    const oauthState = parseGoogleState(state);
+    if (!oauthState) {
       return next(Errors.badRequest('error.googleInvalidState'));
     }
     if (!googleEnabled()) return next(Errors.notFound('google'));
@@ -170,7 +174,12 @@ router.get('/google/callback', async (req, res, next) => {
       pseudo: user.pseudo,
       role: user.role,
     });
-    res.redirect(`${env.PUBLIC_URL.replace(/\/$/, '')}/auth/google?token=${encodeURIComponent(accessToken)}`);
+    const tokenQ = encodeURIComponent(accessToken);
+    if (oauthState.client === 'mobile') {
+      res.redirect(`cyberquest://auth?token=${tokenQ}`);
+    } else {
+      res.redirect(`${env.PUBLIC_URL.replace(/\/$/, '')}/auth/google?token=${tokenQ}`);
+    }
   } catch (e) {
     next(e);
   }
