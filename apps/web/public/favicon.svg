@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="CyberQuest 365">
+  <defs>
+    <linearGradient id="cq-g" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#34d399"/>
+      <stop offset="1" stop-color="#059669"/>
+    </linearGradient>
+  </defs>
+  <path d="M32 4L54 14v18c0 14.5-9.2 24.8-22 28.8C19.2 56.8 10 46.5 10 32V14L32 4z"
+        stroke="url(#cq-g)" stroke-width="3" stroke-linejoin="round"/>
+  <circle cx="32" cy="30" r="7" stroke="url(#cq-g)" stroke-width="2.5"/>
+  <path d="M32 23v-5M32 37v5M25 30h-5M39 30h5" stroke="url(#cq-g)" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M24 44h16" stroke="url(#cq-g)" stroke-width="2.5" stroke-linecap="round" opacity="0.85"/>
+</svg>
