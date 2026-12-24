@@ -8,6 +8,7 @@ import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import androidx.browser.customtabs.CustomTabsIntent
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -61,7 +62,7 @@ fun ProfileScreen(
                 ContextCompat.checkSelfPermission(
                     context,
                     Manifest.permission.POST_NOTIFICATIONS
-) == PackageManager.PERMISSION_GRANTED
+                ) == PackageManager.PERMISSION_GRANTED
             } else {
                 true
             }
@@ -129,13 +130,13 @@ fun ProfileScreen(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
-) {
+    ) {
         item {
             Text(
                 text = "Profil",
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold
-)
+            )
         }
 
         when {
@@ -176,26 +177,26 @@ fun ProfileScreen(
                             Column(
                                 modifier = Modifier.padding(16.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
-) {
+                            ) {
                                 Text(
                                     text = u.username.ifBlank { "Utilisateur" },
                                     style = MaterialTheme.typography.titleLarge,
                                     fontWeight = FontWeight.Bold
-)
+                                )
                                 Text(
                                     text = u.email.ifBlank { "—" },
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
-)
+                                )
                                 Text(
                                     text = "Grade : ${u.grade ?: "Novice"}",
                                     color = CqGreen,
                                     fontWeight = FontWeight.Medium
-)
+                                )
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween
-) {
+                                ) {
                                     Text("${u.xp} XP", fontWeight = FontWeight.SemiBold)
                                     s?.let {
                                         Text("${it.totalSolved}/365 quêtes")
@@ -204,28 +205,55 @@ fun ProfileScreen(
                                 }
                                 s?.rank?.let { r -> Text("Rang : #$r") }
 
+                                val labsDone = s?.totalSolved ?: 0
+                                val certMin = 100
+                                Text(
+                                    text = if (labsDone >= certMin)
+                                        "Certificat débloqué ($labsDone/$certMin quêtes)."
+                                    else
+                                        "Aperçu disponible · $labsDone/$certMin quêtes pour le certificat officiel.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
                                 OutlinedButton(
                                     onClick = {
-                                        scope.launch {
-                                            busyAction = true
-                                            runCatching {
-                                                val res = api.issueCertificate()
-                                                statusMessage = if (res.isSuccessful) {
-                                                    val code = res.body()?.certificate?.code
-                                                    if (code != null) "Certificat prêt : $code" else "Certificat généré."
-                                                } else {
-                                                    "Certificat indisponible (${res.code()})."
-                                                }
-                                            }.onFailure {
-                                                statusMessage = it.message ?: "Erreur certificat."
-                                            }
-                                            busyAction = false
-                                        }
+                                        val url = "${BuildConfig.BASE_URL.trimEnd('/')}/certificate"
+                                        CustomTabsIntent.Builder().build()
+                                            .launchUrl(context, Uri.parse(url))
                                     },
-                                    enabled = !busyAction,
                                     modifier = Modifier.fillMaxWidth()
-) {
-                                    Text("Mon certificat")
+                                ) {
+                                    Text("Voir le spécimen / certificat")
+                                }
+                                if (labsDone >= certMin) {
+                                    OutlinedButton(
+                                        onClick = {
+                                            scope.launch {
+                                                busyAction = true
+                                                runCatching {
+                                                    val res = api.issueCertificate()
+                                                    statusMessage = if (res.isSuccessful) {
+                                                        val code = res.body()?.certificate?.code
+                                                        if (code != null) "Certificat prêt : $code" else "Certificat généré."
+                                                    } else {
+                                                        val errBody = res.errorBody()?.string().orEmpty()
+                                                        when {
+                                                            "certificateLocked" in errBody ->
+                                                                "Encore des quêtes à valider avant le certificat officiel."
+                                                            else -> "Impossible d'émettre le certificat (${res.code()})."
+                                                        }
+                                                    }
+                                                }.onFailure {
+                                                    statusMessage = it.message ?: "Erreur certificat."
+                                                }
+                                                busyAction = false
+                                            }
+                                        },
+                                        enabled = !busyAction,
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Text("Générer mon certificat")
+                                    }
                                 }
                             }
                         }
@@ -285,7 +313,7 @@ fun ProfileScreen(
                                     }
                                 }
                             }
-)
+                        )
                     }
 
                     item {
@@ -366,7 +394,8 @@ fun ProfileScreen(
                             onThemeModeChange = { mode ->
                                 ThemePreferences.save(context, mode)
                                 onThemeModeChange(mode)
-                            })
+                            }
+                        )
                     }
 
                     item {
@@ -391,7 +420,7 @@ fun ProfileScreen(
                                     busyAction = false
                                 }
                             }
-)
+                        )
                     }
 
                     if (u.role.equals("ADMIN", ignoreCase = true)) {
@@ -401,27 +430,13 @@ fun ProfileScreen(
                                     context.startActivity(
                                         Intent(
                                             Intent.ACTION_VIEW,
-                                            Uri.parse("https://cyberquest365.horizons237.info/admin")
+                                            Uri.parse("${BuildConfig.BASE_URL.trimEnd('/')}/admin")
                                         )
                                     )
                                 },
                                 modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text("Panneau Admin (Web)")
-                            }
+                            ) { Text("Administration (web)") }
                         }
-                    }
-
-                    item {
-                        OutlinedButton(
-                            onClick = {
-                                scope.launch {
-                                    app.authRepository.logout()
-                                    onLogout()
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        ) { Text("Déconnexion") }
                     }
                 }
             }
@@ -431,7 +446,8 @@ fun ProfileScreen(
             Text(
                 text = "Version ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 8.dp)
             )
         }
     }
