@@ -5,25 +5,28 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.lifecycleScope
-import kotlinx.coroutines.launch
 import com.horizons237.cyberquest365.ui.navigation.AppNavGraph
 import com.horizons237.cyberquest365.ui.navigation.extractLabId
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.runtime.remember
+import com.horizons237.cyberquest365.ui.theme.CyberQuestTheme
 import com.horizons237.cyberquest365.ui.theme.ThemeMode
 import com.horizons237.cyberquest365.ui.theme.ThemePreferences
-import com.horizons237.cyberquest365.ui.theme.CyberQuestTheme
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
     private var deepLinkLabId by mutableStateOf<String?>(null)
+    /** Bumped after Google OAuth deep link so NavGraph re-reads session (no Activity recreate). */
+    private var sessionEpoch by mutableIntStateOf(0)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         handleAuthDeepLink(intent)
@@ -42,6 +45,7 @@ class MainActivity : ComponentActivity() {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     AppNavGraph(
                         deepLinkLabId = deepLinkLabId,
+                        sessionEpoch = sessionEpoch,
                         themeMode = themeMode,
                         onThemeModeChange = { mode ->
                             ThemePreferences.save(this@MainActivity, mode)
@@ -54,24 +58,23 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onNewIntent(intent: Intent) {
-        handleAuthDeepLink(intent)
         super.onNewIntent(intent)
         setIntent(intent)
+        handleAuthDeepLink(intent)
         deepLinkLabId = intent.extractLabId()
     }
 
-    private fun handleAuthDeepLink(intent: android.content.Intent?) {
+    private fun handleAuthDeepLink(intent: Intent?) {
         val uri = intent?.data ?: return
-        if (uri.scheme == "cyberquest" && uri.host == "auth") {
-            val token = uri.getQueryParameter("token")
-            if (!token.isNullOrBlank()) {
-                val app = applicationContext as CyberQuestApp
-                lifecycleScope.launch {
-                    app.tokenRepository.saveSession(accessToken = token, username = "", userId = "")
-                    // Recompose navigation with logged-in start destination
-                    recreate()
-                }
-            }
+        if (uri.scheme != "cyberquest" || uri.host != "auth") return
+        val token = uri.getQueryParameter("token")
+        // Consume URI immediately — avoids recreate/onCreate loop (UI "vibration")
+        intent.data = null
+        if (token.isNullOrBlank()) return
+        val app = applicationContext as CyberQuestApp
+        lifecycleScope.launch {
+            app.tokenRepository.saveSession(accessToken = token, username = "", userId = "")
+            sessionEpoch++
         }
     }
 }
