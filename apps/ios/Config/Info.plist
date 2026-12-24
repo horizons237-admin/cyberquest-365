@@ -12,6 +12,17 @@
         <string>en</string>
         <string>de</string>
     </array>
+    <key>CFBundleURLTypes</key>
+    <array>
+        <dict>
+            <key>CFBundleURLName</key>
+            <string>info.horizons237.cyberquest365</string>
+            <key>CFBundleURLSchemes</key>
+            <array>
+                <string>cyberquest</string>
+            </array>
+        </dict>
+    </array>
     <key>CQ365ApiBaseURL</key>
     <string>https://cyberquest365.horizons237.info</string>
     <key>UIBackgroundModes</key>

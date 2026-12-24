@@ -20,9 +20,11 @@ export function googleRedirectUri(): string {
   return `${env.PUBLIC_URL.replace(/\/$/, '')}/api/auth/google/callback`;
 }
 
-/** Consent URL + a short-lived signed state token (CSRF protection). */
-export function googleAuthUrl(): string {
-  const state = jwt.sign({ type: 'google-oauth' }, env.JWT_ACCESS_SECRET, { expiresIn: '5m' });
+export type GoogleOAuthClient = 'web' | 'mobile';
+
+/** Consent URL + a short-lived signed state token (CSRF protection + client). */
+export function googleAuthUrl(client: GoogleOAuthClient = 'web'): string {
+  const state = jwt.sign({ type: 'google-oauth', client }, env.JWT_ACCESS_SECRET, { expiresIn: '5m' });
   const params = new URLSearchParams({
     client_id: env.GOOGLE_CLIENT_ID,
     redirect_uri: googleRedirectUri(),
@@ -34,13 +36,20 @@ export function googleAuthUrl(): string {
   return `${CONSENT_URL}?${params.toString()}`;
 }
 
-export function verifyGoogleState(state: string): boolean {
+/** Parse OAuth state; returns null if invalid/expired. */
+export function parseGoogleState(state: string): { client: GoogleOAuthClient } | null {
   try {
-    const payload = jwt.verify(state, env.JWT_ACCESS_SECRET) as { type?: string };
-    return payload.type === 'google-oauth';
+    const payload = jwt.verify(state, env.JWT_ACCESS_SECRET) as { type?: string; client?: string };
+    if (payload.type !== 'google-oauth') return null;
+    const client: GoogleOAuthClient = payload.client === 'mobile' ? 'mobile' : 'web';
+    return { client };
   } catch {
-    return false;
+    return null;
   }
+}
+
+export function verifyGoogleState(state: string): boolean {
+  return parseGoogleState(state) !== null;
 }
 
 export interface GoogleProfile {
@@ -76,7 +85,12 @@ export async function googleProfileFromCode(code: string): Promise<GoogleProfile
     name?: string;
     picture?: string;
   };
-  if (!info.email || info.email_verified !== true) throw new Error('Google: unverified email');
-
-  return { email: info.email, name: info.name ?? null, picture: info.picture ?? null };
+  if (!info.email || info.email_verified === false) {
+    throw new Error('Google: email missing or not verified');
+  }
+  return {
+    email: info.email,
+    name: info.name ?? null,
+    picture: info.picture ?? null,
+  };
 }

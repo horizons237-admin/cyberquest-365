@@ -5,6 +5,13 @@ struct LoginView: View {
     @State private var email = ""
     @State private var password = ""
 
+    private var googleAuthURL: URL? {
+        let base = (Bundle.main.object(forInfoDictionaryKey: "CQ365ApiBaseURL") as? String)
+            ?? "https://cyberquest365.horizons237.info"
+        let trimmed = base.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        return URL(string: "\(trimmed)/api/auth/google?client=mobile")
+    }
+
     var body: some View {
         NavigationStack {
             Form {
@@ -26,6 +33,12 @@ struct LoginView: View {
                         Task { await session.login(email: email, password: password) }
                     }
                     .disabled(email.isEmpty || password.isEmpty)
+
+                    if let url = googleAuthURL {
+                        Link(destination: url) {
+                            Label("Continuer avec Google", systemImage: "globe")
+                        }
+                    }
 
                     NavigationLink("Créer un compte") {
                         RegisterView(session: session)

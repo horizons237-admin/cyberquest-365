@@ -34,5 +34,13 @@ struct RootView: View {
         .onReceive(sessionBus.$expirationEvent.compactMap { $0 }) { _ in
             session.logout()
         }
+        .onOpenURL { url in
+            // cyberquest://auth?token=…
+            guard url.scheme == "cyberquest", url.host == "auth" else { return }
+            let comps = URLComponents(url: url, resolvingAgainstBaseURL: false)
+            let token = comps?.queryItems?.first(where: { $0.name == "token" })?.value
+            guard let token, !token.isEmpty else { return }
+            Task { await session.applyExternalToken(token) }
+        }
     }
 }
