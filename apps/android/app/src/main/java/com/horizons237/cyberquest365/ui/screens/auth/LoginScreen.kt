@@ -39,6 +39,14 @@ fun LoginScreen(onLoginSuccess: () -> Unit, onNavigateToRegister: () -> Unit) {
     var passwordVisible by remember { mutableStateOf(false) }
     var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    var googleEnabled by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        runCatching {
+            val res = app.api.googleEnabled()
+            if (res.isSuccessful) googleEnabled = res.body()?.enabled == true
+        }
+    }
 
     fun doLogin() {
         if (email.isBlank() || password.isBlank()) { errorMessage = "Email et mot de passe requis"; return }
@@ -81,16 +89,18 @@ fun LoginScreen(onLoginSuccess: () -> Unit, onNavigateToRegister: () -> Unit) {
         }
         Spacer(Modifier.height(16.dp))
         TextButton(onClick = onNavigateToRegister) { Text("Pas encore de compte ? S'inscrire") }
-        Spacer(Modifier.height(12.dp))
-        OutlinedButton(
-            onClick = {
-                val url = "${BuildConfig.BASE_URL.trimEnd('/')}/api/auth/google?client=mobile"
-                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-            },
-            enabled = !isLoading,
-            modifier = Modifier.fillMaxWidth().height(48.dp)
-        ) {
-            Text("Continuer avec Google")
+        if (googleEnabled) {
+            Spacer(Modifier.height(12.dp))
+            OutlinedButton(
+                onClick = {
+                    val url = "${BuildConfig.BASE_URL.trimEnd('/')}/api/auth/google?client=mobile"
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                },
+                enabled = !isLoading,
+                modifier = Modifier.fillMaxWidth().height(48.dp)
+            ) {
+                Text("Continuer avec Google")
+            }
         }
     }
 }
