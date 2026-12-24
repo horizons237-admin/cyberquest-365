@@ -6,6 +6,8 @@
 - Today lab, submit, hints, Custom Tabs sandbox
 - Calendar, leaderboard, profile, friends, delete account
 - FCM + certificate pinning (leaf + LE YE1)
+- Google Sign-In via browser OAuth + deep link `cyberquest://auth`
+- Google button only if `GET /api/auth/google/enabled` → true
 - CI: `.github/workflows/android.yml` → APK artifacts
 
 See `apps/android/PLAY_STORE.md` for store checklist.
@@ -17,6 +19,7 @@ See `apps/android/PLAY_STORE.md` for store checklist.
 - Certificate issue (`POST /api/me/certificate`)
 - Push scaffold: permission + device token → `POST /api/me/fcm-token`
   - Full delivery needs Firebase `GoogleService-Info.plist` + APNs key
+- Google Sign-In via Safari + URL scheme `cyberquest` + `applyExternalToken`
 - CI: `.github/workflows/ios-ci.yml` (generic Simulator destination)
 
 Build: macOS + Xcode, or `gh workflow run ios-ci.yml`.
@@ -37,8 +40,19 @@ Requires `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` on the API and a **device**
 
 Web continues to use `/api/auth/google` without `client` → redirect to `{PUBLIC_URL}/auth/google?token=…`.
 
+### Redeploy API (required for mobile redirect)
+
+On the VPS (`~/cyberquest-365`):
+
+```bash
+bash scripts/redeploy-api.sh
+# or manually:
+git pull --ff-only origin main
+docker compose build api && docker compose up -d api
+```
+
 ## Remaining ops
-1. Play internal testing (upload keystore secrets in CI optional)
-2. TestFlight (Apple team signing)
-3. Firebase iOS app + APNs for production push
-4. Redeploy API so mobile Google redirect is live
+1. **Redeploy API** (above) so `client=mobile` deep link is live
+2. Play internal testing (upload keystore secrets in CI optional)
+3. TestFlight (Apple team signing)
+4. Firebase iOS app + APNs for production push
