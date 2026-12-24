@@ -65,17 +65,34 @@ val bottomNavItems = listOf(
 )
 
 @Composable
-fun AppNavGraph(deepLinkLabId: String? = null,
+fun AppNavGraph(
+    deepLinkLabId: String? = null,
+    sessionEpoch: Int = 0,
     themeMode: ThemeMode = ThemeMode.SYSTEM,
-    onThemeModeChange: (ThemeMode) -> Unit = {}) {
+    onThemeModeChange: (ThemeMode) -> Unit = {},
+) {
     val context = LocalContext.current
     val app = context.applicationContext as CyberQuestApp
-    val isLoggedIn = remember { runBlocking { app.tokenRepository.isLoggedIn() } }
+    var isLoggedIn by remember { mutableStateOf(runBlocking { app.tokenRepository.isLoggedIn() }) }
     val startDestination = if (isLoggedIn) Screen.Home.route else Screen.Login.route
     val navController = rememberNavController()
     LaunchedEffect(Unit) {
         SessionExpiredBus.events.collect {
+            isLoggedIn = false
             navController.navigate(Screen.Login.route) {
+                popUpTo(0) { inclusive = true }
+                launchSingleTop = true
+            }
+        }
+    }
+
+    // Google OAuth deep link: token saved → bump sessionEpoch → go Home (no Activity recreate)
+    LaunchedEffect(sessionEpoch) {
+        if (sessionEpoch <= 0) return@LaunchedEffect
+        val ok = app.tokenRepository.isLoggedIn()
+        isLoggedIn = ok
+        if (ok) {
+            navController.navigate(Screen.Home.route) {
                 popUpTo(0) { inclusive = true }
                 launchSingleTop = true
             }
