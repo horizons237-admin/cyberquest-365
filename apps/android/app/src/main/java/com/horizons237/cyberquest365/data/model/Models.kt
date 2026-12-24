@@ -2,6 +2,8 @@ package com.horizons237.cyberquest365.data.model
 
 import com.google.gson.annotations.SerializedName
 
+data class GoogleEnabledResponse(val enabled: Boolean = false)
+
 data class LoginRequest(val email: String, val password: String)
 data class RegisterRequest(val email: String, @SerializedName("pseudo") val username: String, val password: String)
 data class AuthResponse(val accessToken: String? = null, val user: User? = null, val message: String? = null, val error: String? = null)
