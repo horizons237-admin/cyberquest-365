@@ -32,7 +32,6 @@ export function Header() {
   const progress = Math.min(100, (done / 365) * 100);
   const totalXp = stats?.totalXp ?? 0;
 
-  // Close dropdown on outside click
   useEffect(() => {
     function handleClick(e: MouseEvent) {
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
@@ -103,7 +102,7 @@ export function Header() {
                 }`}
                 aria-pressed={locale === l}
               >
-                {l.toUpperCase(}
+                {l.toUpperCase()}
               </button>
             ))}
           </div>
@@ -199,7 +198,6 @@ export function Header() {
         </div>
       </div>
 
-      {/* Mobile nav */}
       <nav aria-label={t('nav.main')} className="flex gap-1 border-t border-slate-800 px-4 py-1.5 sm:hidden">
         {navItems.map(({ to, label, icon: Icon }) => (
           <Link
