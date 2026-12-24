@@ -43,7 +43,7 @@ struct ProfileView: View {
             }
 
             Section("Certificat") {
-                Text("Après un minimum de labs validés, tu peux générer un certificat nominatif.")
+                Text("Spécimen toujours disponible. Certificat officiel après 100 quêtes validées.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 if let cert = issuedCertificate {
@@ -54,6 +54,9 @@ struct ProfileView: View {
                     if let at = cert.issuedAt {
                         LabeledContent("Émis", value: at)
                     }
+                }
+                if let url = certificateWebURL {
+                    Link("Voir le spécimen / certificat", destination: url)
                 }
                 Button {
                     Task {
@@ -116,6 +119,13 @@ struct ProfileView: View {
         .navigationTitle(String(localized: "profile.title"))
         .onAppear { syncFromSession() }
         .onChange(of: session.profile) { _, _ in syncFromSession() }
+    }
+
+    private var certificateWebURL: URL? {
+        let base = (Bundle.main.object(forInfoDictionaryKey: "CQ365ApiBaseURL") as? String)
+            ?? "https://cyberquest365.horizons237.info"
+        let trimmed = base.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        return URL(string: "\(trimmed)/certificate")
     }
 
     private var canDelete: Bool {
