@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { NotificationBell } from './NotificationBell';
 import { useI18n } from '../context/I18nContext';
 import type { Locale } from '../i18n';
+import { Logo } from './Logo';
 
 export function Header() {
   const { user, stats, logout } = useAuth();
@@ -59,9 +60,7 @@ export function Header() {
   return (
     <header className="sticky top-0 z-50 border-b border-slate-800 bg-slate-900/95 backdrop-blur">
       <div className="mx-auto flex h-[68px] max-w-7xl items-center gap-6 px-4 sm:px-6">
-        <Link to="/" className="shrink-0 font-display text-xl font-bold tracking-tight text-emerald-400">
-          CyberQuest 365
-        </Link>
+        <Logo size={36} />
 
         <nav aria-label={t('nav.main')} className="hidden items-center gap-1 sm:flex">
           {navItems.map(({ to, label }) => (
@@ -104,7 +103,7 @@ export function Header() {
                 }`}
                 aria-pressed={locale === l}
               >
-                {l.toUpperCase()}
+                {l.toUpperCase(}
               </button>
             ))}
           </div>
