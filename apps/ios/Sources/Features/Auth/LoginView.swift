@@ -4,6 +4,7 @@ struct LoginView: View {
     @ObservedObject var session: SessionStore
     @State private var email = ""
     @State private var password = ""
+    @State private var googleEnabled = false
 
     private var googleAuthURL: URL? {
         let base = (Bundle.main.object(forInfoDictionaryKey: "CQ365ApiBaseURL") as? String)
@@ -34,7 +35,7 @@ struct LoginView: View {
                     }
                     .disabled(email.isEmpty || password.isEmpty)
 
-                    if let url = googleAuthURL {
+                    if googleEnabled, let url = googleAuthURL {
                         Link(destination: url) {
                             Label("Continuer avec Google", systemImage: "globe")
                         }
@@ -46,6 +47,25 @@ struct LoginView: View {
                 }
             }
             .navigationTitle("CyberQuest 365")
+            .task {
+                await loadGoogleEnabled()
+            }
+        }
+    }
+
+    private func loadGoogleEnabled() async {
+        let enabledURL = (Bundle.main.object(forInfoDictionaryKey: "CQ365ApiBaseURL") as? String)
+            .map { $0.trimmingCharacters(in: CharacterSet(charactersIn: "/")) + "/api/auth/google/enabled" }
+            .flatMap { URL(string: $0) }
+        guard let enabledURL else { return }
+        do {
+            let (data, _) = try await URLSession.shared.data(from: enabledURL)
+            if let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+               let enabled = json["enabled"] as? Bool {
+                await MainActor.run { googleEnabled = enabled }
+            }
+        } catch {
+            // leave hidden on failure
         }
     }
 }

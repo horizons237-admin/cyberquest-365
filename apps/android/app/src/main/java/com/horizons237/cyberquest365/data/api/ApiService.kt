@@ -9,6 +9,9 @@ import retrofit2.http.*
 
 interface ApiService {
 
+    @GET("api/auth/google/enabled")
+    suspend fun googleEnabled(): Response<GoogleEnabledResponse>
+
     @POST("api/auth/login")
     suspend fun login(@Body body: LoginRequest): Response<AuthResponse>
 
