@@ -68,6 +68,8 @@ class MainActivity : ComponentActivity() {
                 val app = applicationContext as CyberQuestApp
                 lifecycleScope.launch {
                     app.tokenRepository.saveSession(accessToken = token, username = "", userId = "")
+                    // Recompose navigation with logged-in start destination
+                    recreate()
                 }
             }
         }
