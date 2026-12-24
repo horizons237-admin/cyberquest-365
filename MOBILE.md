@@ -4,26 +4,41 @@
 - Auth JWT + refresh, EncryptedSharedPreferences, allowBackup=false
 - Flavors prod/staging/local, minify release, Play App Signing docs
 - Today lab, submit, hints, Custom Tabs sandbox
-- Calendar, leaderboard, profile, friends, delete account, certificate
+- Calendar, leaderboard, profile, friends, delete account
 - FCM + certificate pinning (leaf + LE YE1)
 - CI: `.github/workflows/android.yml` → APK artifacts
 
-Store checklist: [`apps/android/PLAY_STORE.md`](apps/android/PLAY_STORE.md)
+See `apps/android/PLAY_STORE.md` for store checklist.
 
 ## iOS (`apps/ios`)
 - Auth login/register/refresh (Keychain), SessionHTTPGuard
 - Tabs: Home, Calendar, Leaderboard, Profile
 - Lab detail, friends, delete account
 - Certificate issue (`POST /api/me/certificate`)
-- Push: permission + APNs device token via AppDelegate → `POST /api/me/fcm-token`
-  - Production delivery still needs Firebase/APNs key (see TestFlight doc)
-- CI: `.github/workflows/ios-ci.yml` (Simulator; generic destination)
+- Push scaffold: permission + device token → `POST /api/me/fcm-token`
+  - Full delivery needs Firebase `GoogleService-Info.plist` + APNs key
+- CI: `.github/workflows/ios-ci.yml` (generic Simulator destination)
 
-Local / CI build: macOS + Xcode, or `gh workflow run ios-ci.yml`.
+Build: macOS + Xcode, or `gh workflow run ios-ci.yml`.
 
 Store checklist: [`apps/ios/TESTFLIGHT.md`](apps/ios/TESTFLIGHT.md)
 
-## Ops remaining (credentials required)
-1. **Play** — upload keystore + internal testing track (`PLAY_STORE.md`)
-2. **TestFlight** — Apple team signing + first build (`TESTFLIGHT.md`)
-3. **Push iOS** — `GoogleService-Info.plist` and/or APNs `.p8` on server/Firebase
+## Google Sign-In (mobile)
+
+Flow (no native Google SDK):
+
+1. App opens `{API}/api/auth/google?client=mobile` in the browser
+2. API encodes `client: mobile` in the OAuth `state` JWT
+3. After Google consent, callback redirects to `cyberquest://auth?token=<accessJWT>`
+4. **Android**: intent-filter `cyberquest://auth` → save token → `recreate()`
+5. **iOS**: URL scheme `cyberquest` + `onOpenURL` → `SessionStore.applyExternalToken`
+
+Requires `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` on the API and a **device** test (scheme return).
+
+Web continues to use `/api/auth/google` without `client` → redirect to `{PUBLIC_URL}/auth/google?token=…`.
+
+## Remaining ops
+1. Play internal testing (upload keystore secrets in CI optional)
+2. TestFlight (Apple team signing)
+3. Firebase iOS app + APNs for production push
+4. Redeploy API so mobile Google redirect is live

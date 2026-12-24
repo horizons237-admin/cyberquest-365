@@ -39,6 +39,10 @@ function validState(): string {
   return jwt.sign({ type: 'google-oauth' }, env.JWT_ACCESS_SECRET, { expiresIn: '5m' });
 }
 
+function validMobileState(): string {
+  return jwt.sign({ type: 'google-oauth', client: 'mobile' }, env.JWT_ACCESS_SECRET, { expiresIn: '5m' });
+}
+
 describe('Google OAuth', () => {
   beforeAll(async () => {
     await prisma.user.deleteMany({ where: { email: GOOGLE_EMAIL } }).catch(() => {});
@@ -108,6 +112,26 @@ describe('Google OAuth', () => {
       const token2 = decodeURIComponent((res2.headers.location as string).split('token=')[1]);
       const payload2 = jwt.verify(token2, env.JWT_ACCESS_SECRET) as { sub: string };
       expect(payload2.sub).toBe(user!.id);
+    } finally {
+      e.GOOGLE_CLIENT_ID = '';
+      e.GOOGLE_CLIENT_SECRET = '';
+    }
+  });
+
+  it('GET /api/auth/google/callback — mobile client redirects to cyberquest://auth', async () => {
+    const e = env as unknown as { GOOGLE_CLIENT_ID: string; GOOGLE_CLIENT_SECRET: string };
+    e.GOOGLE_CLIENT_ID = 'test-client-id';
+    e.GOOGLE_CLIENT_SECRET = 'test-client-secret';
+
+    try {
+      const res = await request(app)
+        .get(`/api/auth/google/callback?code=mock-code&state=${validMobileState()}`)
+        .expect(302);
+
+      const location = res.headers.location as string;
+      expect(location.startsWith('cyberquest://auth?token=')).toBe(true);
+      const token = decodeURIComponent(location.split('token=')[1]);
+      jwt.verify(token, env.JWT_ACCESS_SECRET);
     } finally {
       e.GOOGLE_CLIENT_ID = '';
       e.GOOGLE_CLIENT_SECRET = '';
