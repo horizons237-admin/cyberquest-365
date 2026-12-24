@@ -330,6 +330,20 @@ final class SessionStore: ObservableObject {
         }
     }
 
+    /// OAuth deep link `cyberquest://auth?token=…`
+    func applyExternalToken(_ token: String) async {
+        guard !token.isEmpty else { return }
+        errorMessage = nil
+        do {
+            try KeychainStore.saveToken(token)
+            isAuthenticated = true
+            await hydrateProfile()
+            await PushRegistration.shared.syncWithBackendIfPossible()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
     func logout() {
         Task { await PushRegistration.shared.unregisterFromBackend() }
         KeychainStore.clearToken()
