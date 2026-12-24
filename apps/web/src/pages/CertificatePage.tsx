@@ -30,6 +30,10 @@ export function CertificatePage() {
   const gradeLabel = stats?.grade ? t(stats.grade.labelKey) : t('grade.novice');
   const unlocked = labsDone >= UNLOCK_MIN;
   const progressPct = Math.min(100, Math.round((labsDone / TOTAL_LABS) * 100));
+  /** Always show a specimen card; real code only after issue. */
+  const specimenCode = 'SPECIMEN-DEMO';
+  const displayCode = certificate?.code ?? specimenCode;
+  const displayVerify = certificate?.verifyUrl ?? '';
 
   async function handleIssue() {
     setIssuing(true);
@@ -79,69 +83,70 @@ export function CertificatePage() {
           <p className="mt-1 text-sm text-slate-500">{t('certificate.subtitle')}</p>
         </div>
 
-        <section className="mt-6 rounded-xl border border-slate-800 bg-cq-panel p-5">
+        <section className="mt-6 rounded-xl border border-slate-800 bg-slate-900/60 p-5">
           <p className="text-sm text-slate-300">
             {t('certificate.progress', { done: labsDone })}
           </p>
           <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-800">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-emerald-700 to-emerald-400 transition-all"
+              className="h-full rounded-full bg-emerald-500 transition-all"
               style={{ width: `${progressPct}%` }}
             />
           </div>
-          <p className="mt-3 text-xs text-slate-500">
+          <p className="mt-3 text-sm text-slate-400">
             {unlocked
               ? t('certificate.unlocked')
               : t('certificate.unlockHint', { min: UNLOCK_MIN })}
           </p>
 
           {unlocked && !certificate && (
-            <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center">
+            <div className="mt-4 flex flex-wrap items-center gap-3">
               <button
                 type="button"
                 onClick={handleIssue}
                 disabled={issuing}
-                className="rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-emerald-500 disabled:opacity-60"
+                className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-500 disabled:opacity-50"
               >
                 {issuing ? t('common.loading') : t('certificate.issue')}
               </button>
               <span className="text-xs text-slate-500">{t('certificate.issueHint')}</span>
             </div>
           )}
+
           {issueError && (
-            <p role="alert" className="mt-3 text-sm text-red-300">
+            <p className="mt-3 text-sm text-rose-400" role="alert">
               {issueError}
             </p>
           )}
 
           {certificate && (
-            <div className="mt-4 space-y-3">
-              <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3">
-                <p className="text-[10px] uppercase tracking-widest text-slate-400">
+            <div className="mt-4 space-y-3 rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-4">
+              <div>
+                <p className="text-xs uppercase tracking-widest text-slate-500">
                   {t('certificate.code')}
                 </p>
-                <p className="mt-1 break-all font-mono text-sm font-semibold text-emerald-300">
+                <p className="mt-1 font-mono text-sm font-semibold text-emerald-300">
                   {certificate.code}
                 </p>
               </div>
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+              <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
                   onClick={handlePrint}
-                  className="rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-emerald-500"
+                  className="rounded-lg border border-slate-600 px-3 py-1.5 text-sm text-slate-200 hover:bg-slate-800"
                 >
                   {t('certificate.download')}
                 </button>
                 <button
                   type="button"
                   onClick={handleCopy}
-                  className="rounded-lg border border-slate-700 px-4 py-2.5 text-sm font-medium text-slate-200 hover:bg-slate-800"
+                  className="rounded-lg border border-slate-600 px-3 py-1.5 text-sm text-slate-200 hover:bg-slate-800"
                 >
                   {copied ? t('friends.copied') : t('certificate.copyVerify')}
                 </button>
                 <span className="text-xs text-slate-500">{t('certificate.printHint')}</span>
               </div>
-              <p className="break-all text-xs text-slate-500">
+              <p className="text-xs text-slate-500">
                 {t('certificate.verifyLink')}{' '}
                 <a
                   href={certificate.verifyUrl}
@@ -159,6 +164,9 @@ export function CertificatePage() {
         <p className="mt-6 text-xs font-semibold uppercase tracking-widest text-slate-500">
           {t('certificate.specimen')}
         </p>
+        {!unlocked && (
+          <p className="mt-1 text-sm text-slate-400">{t('certificate.specimenHint', { min: UNLOCK_MIN })}</p>
+        )}
       </div>
 
       <div
@@ -227,11 +235,13 @@ export function CertificatePage() {
               {t('certificate.code')}
             </p>
             <p className="mt-1 break-all font-mono text-sm font-semibold text-slate-800">
-              {certificate ? certificate.code : '—'}
+              {displayCode}
             </p>
             <p className="mt-3 break-all text-[10px] text-slate-400 print:text-slate-500">
               {t('certificate.verify')}
-              {certificate ? ` · ${certificate.verifyUrl}` : ''}
+              {displayVerify
+                ? ` · ${displayVerify}`
+                : ` · ${t('certificate.specimenHint', { min: UNLOCK_MIN })}`}
             </p>
           </div>
         </div>
