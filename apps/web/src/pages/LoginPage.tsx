@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { GoogleButton } from '../components/GoogleButton';
 import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../context/I18nContext';
+import { Logo } from '../components/Logo';
 
 export function LoginPage() {
   const { login } = useAuth();
@@ -30,6 +31,9 @@ export function LoginPage() {
 
   return (
     <div className="mx-auto max-w-md space-y-6">
+      <div className="mb-6 flex justify-center">
+        <Logo size={48} link={false} />
+      </div>
       <h1 className="font-display text-2xl font-semibold text-slate-100">{t('auth.loginTitle')}</h1>
       <form onSubmit={onSubmit} className="space-y-4 rounded-xl border border-slate-800 bg-cq-panel p-6">
         {error && (
