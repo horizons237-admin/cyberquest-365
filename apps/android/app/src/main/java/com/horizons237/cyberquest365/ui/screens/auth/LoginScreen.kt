@@ -84,7 +84,7 @@ fun LoginScreen(onLoginSuccess: () -> Unit, onNavigateToRegister: () -> Unit) {
         Spacer(Modifier.height(12.dp))
         OutlinedButton(
             onClick = {
-                val url = "${BuildConfig.BASE_URL.trimEnd('/')}/api/auth/google"
+                val url = "${BuildConfig.BASE_URL.trimEnd('/')}/api/auth/google?client=mobile"
                 context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
             },
             enabled = !isLoading,
