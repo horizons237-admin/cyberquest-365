@@ -34,6 +34,13 @@ export function CertificatePage() {
   const specimenCode = 'SPECIMEN-DEMO';
   const displayCode = certificate?.code ?? specimenCode;
   const displayVerify = certificate?.verifyUrl ?? '';
+  const specimenHintRaw = t('certificate.specimenHint', { min: UNLOCK_MIN });
+  const specimenHint =
+    !specimenHintRaw ||
+    specimenHintRaw === 'certificate.specimenHint' ||
+    specimenHintRaw.startsWith('certificate.')
+      ? `Specimen preview — official certificate after ${UNLOCK_MIN} quests.`
+      : specimenHintRaw;
 
   async function handleIssue() {
     setIssuing(true);
@@ -164,9 +171,7 @@ export function CertificatePage() {
         <p className="mt-6 text-xs font-semibold uppercase tracking-widest text-slate-500">
           {t('certificate.specimen')}
         </p>
-        {!unlocked && (
-          <p className="mt-1 text-sm text-slate-400">{t('certificate.specimenHint', { min: UNLOCK_MIN })}</p>
-        )}
+        {!unlocked && <p className="mt-1 text-sm text-slate-400">{specimenHint}</p>}
       </div>
 
       <div
@@ -239,9 +244,7 @@ export function CertificatePage() {
             </p>
             <p className="mt-3 break-all text-[10px] text-slate-400 print:text-slate-500">
               {t('certificate.verify')}
-              {displayVerify
-                ? ` · ${displayVerify}`
-                : ` · ${t('certificate.specimenHint', { min: UNLOCK_MIN })}`}
+              {displayVerify ? ` · ${displayVerify}` : ` · ${specimenHint}`}
             </p>
           </div>
         </div>
