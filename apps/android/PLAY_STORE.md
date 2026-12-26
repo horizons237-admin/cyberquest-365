@@ -1,15 +1,47 @@
 # CyberQuest 365 — Google Play checklist
 
-## Signing
+## CI builds (APK + AAB)
 
-- [ ] Create **upload keystore** via `apps/android/scripts/generate-upload-keystore.sh` (never commit; store in CI secrets / password manager)
-- [ ] Set in `local.properties` or CI env:
+On every push to `apps/android/**` (and `workflow_dispatch`), GitHub Actions runs:
+
+```bash
+python3 apps/android/scripts/ci_build_artifacts.py
+```
+
+Which executes:
+
+1. `:app:testProdDebugUnitTest`
+2. `:app:assembleProdDebug` → artifact **app-prod-debug-SIDELOAD-THIS**
+3. `:app:assembleProdRelease` → artifact **app-prod-release-apk**
+4. `:app:bundleProdRelease` → artifact **app-prod-release-aab-PLAY-STORE**
+
+### Optional signing secrets (repo Settings → Secrets)
+
+| Secret | Content |
+|--------|---------|
+| `CQ_UPLOAD_KEYSTORE_BASE64` | `base64 -w0 cq-upload.jks` |
+| `CQ_UPLOAD_STORE_PASSWORD` | keystore password |
+| `CQ_UPLOAD_KEY_ALIAS` | e.g. `cq-upload` |
+| `CQ_UPLOAD_KEY_PASSWORD` | key password |
+
+Without these secrets, release APK/AAB are still built (**unsigned**). Play requires a **signed** AAB — configure the secrets before production upload.
+
+Download after a green run:
+
+```bash
+gh run download <RUN_ID> -n app-prod-release-aab-PLAY-STORE
+```
+
+## Signing (local)
+
+- [ ] Create **upload keystore** via `keytool` or `apps/android/scripts/generate-upload-keystore.sh` (never commit)
+- [ ] Set in `local.properties` or env:
   - `CQ_UPLOAD_STORE_FILE`
   - `CQ_UPLOAD_STORE_PASSWORD`
   - `CQ_UPLOAD_KEY_ALIAS`
   - `CQ_UPLOAD_KEY_PASSWORD`
 - [ ] Enable **Play App Signing** (Google holds the app signing key)
-- [ ] Build: `./gradlew :app:bundleProdRelease` → upload the `.aab`
+- [ ] Prefer CI AAB, or local: `./gradlew :app:bundleProdRelease`
 
 ## Data safety form (Play Console)
 
@@ -91,8 +123,6 @@ openssl s_client -servername cyberquest365.horizons237.info \
   | openssl enc -base64
 ```
 
-Upload keystore helper: `apps/android/scripts/generate-upload-keystore.sh`
-
 ## Pre-submit smoke
 
 - [ ] Fresh install → register → login
@@ -105,9 +135,12 @@ Upload keystore helper: `apps/android/scripts/generate-upload-keystore.sh`
 - [ ] Open sandbox (Custom Tabs)
 - [ ] FCM: grant notification permission; receive test push
 
-## CI suggestion
+## Manual Gradle (x86_64 only — not ARM VPS)
 
 ```bash
 ./gradlew :app:testProdDebugUnitTest
-./gradlew :app:assembleProdRelease   # or bundleProdRelease with signing env
+./gradlew :app:assembleProdRelease
+./gradlew :app:bundleProdRelease
+# or all via:
+python3 scripts/ci_build_artifacts.py
 ```
