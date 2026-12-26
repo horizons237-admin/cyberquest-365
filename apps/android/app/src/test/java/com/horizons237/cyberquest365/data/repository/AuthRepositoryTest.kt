@@ -3,14 +3,10 @@ package com.horizons237.cyberquest365.data.repository
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * Placeholder: full AuthRepository tests need a [SessionStore] / FcmRegistrar
- * interface so TokenRepository (final, EncryptedSharedPreferences) is not mocked.
- * Behaviour is covered indirectly by LabRepositoryTest + instrumentation later.
- */
+/** Placeholder — needs SessionStore interface to avoid mocking final TokenRepository. */
 class AuthRepositoryTest {
     @Test
-    fun placeholder_pendingSessionStoreInterface() {
+    fun placeholder() {
         assertTrue(true)
     }
 }
