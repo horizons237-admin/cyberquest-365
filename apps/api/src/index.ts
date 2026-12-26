@@ -43,6 +43,11 @@ app.use(
   })
 );
 
+/** Liveness probe — must stay before rate limiters (Docker/K8s healthchecks). */
+app.get('/api/health', (_req, res) => {
+  res.json({ status: 'ok', service: 'CyberQuest 365 API', ts: new Date().toISOString() });
+});
+
 const globalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 300,
@@ -74,10 +79,6 @@ const adminLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: { code: 'RATE_LIMITED', messageKey: 'error.rateLimited' } },
-});
-
-app.get('/api/health', (_req, res) => {
-  res.json({ status: 'ok', service: 'CyberQuest 365 API', ts: new Date().toISOString() });
 });
 
 app.get('/api/grades', (_req, res) => {
