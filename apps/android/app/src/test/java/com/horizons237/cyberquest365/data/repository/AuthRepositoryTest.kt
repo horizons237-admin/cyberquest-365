@@ -14,9 +14,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.coVerify
 import org.mockito.kotlin.mock
-import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import retrofit2.Response
@@ -49,7 +49,7 @@ class AuthRepositoryTest {
         assertTrue(result.isSuccess)
         assertEquals("Alice", result.getOrNull()?.username)
         coVerify { tokenRepo.saveSession("tok", "Alice", "u1") }
-        coVerify { fcmRepo.registerToken() }
+        coVerify { fcmRepo.registerToken(anyOrNull()) }
     }
 
     @Test
@@ -61,8 +61,8 @@ class AuthRepositoryTest {
         val result = repo.login("a@b.c", "bad")
 
         assertTrue(result.isFailure)
-        coVerify(never()) { tokenRepo.saveSession(any(), any(), any()) }
-        coVerify(never()) { fcmRepo.registerToken() }
+        coVerify(exactly = 0) { tokenRepo.saveSession(any(), any(), any()) }
+        coVerify(exactly = 0) { fcmRepo.registerToken(anyOrNull()) }
     }
 
     @Test
@@ -72,7 +72,7 @@ class AuthRepositoryTest {
         val result = repo.login("a@b.c", "x")
 
         assertTrue(result.isFailure)
-        coVerify(never()) { tokenRepo.saveSession(any(), any(), any()) }
+        coVerify(exactly = 0) { tokenRepo.saveSession(any(), any(), any()) }
     }
 
     @Test
