@@ -14,6 +14,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.mockito.kotlin.any
+import org.mockito.kotlin.coVerify
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
@@ -47,8 +48,8 @@ class AuthRepositoryTest {
 
         assertTrue(result.isSuccess)
         assertEquals("Alice", result.getOrNull()?.username)
-        verify(tokenRepo).saveSession("tok", "Alice", "u1")
-        verify(fcmRepo).registerToken()
+        coVerify { tokenRepo.saveSession("tok", "Alice", "u1") }
+        coVerify { fcmRepo.registerToken() }
     }
 
     @Test
@@ -60,8 +61,8 @@ class AuthRepositoryTest {
         val result = repo.login("a@b.c", "bad")
 
         assertTrue(result.isFailure)
-        verify(tokenRepo, never()).saveSession(any(), any(), any())
-        verify(fcmRepo, never()).registerToken()
+        coVerify(never()) { tokenRepo.saveSession(any(), any(), any()) }
+        coVerify(never()) { fcmRepo.registerToken() }
     }
 
     @Test
@@ -71,7 +72,7 @@ class AuthRepositoryTest {
         val result = repo.login("a@b.c", "x")
 
         assertTrue(result.isFailure)
-        verify(tokenRepo, never()).saveSession(any(), any(), any())
+        coVerify(never()) { tokenRepo.saveSession(any(), any(), any()) }
     }
 
     @Test
@@ -83,7 +84,7 @@ class AuthRepositoryTest {
         val result = repo.register("a@b.c", "Alice", "secret")
 
         assertTrue(result.isSuccess)
-        verify(tokenRepo).saveSession("t2", "Alice", "u1")
+        coVerify { tokenRepo.saveSession("t2", "Alice", "u1") }
         verify(api).register(RegisterRequest("a@b.c", "Alice", "secret"))
     }
 
@@ -113,8 +114,8 @@ class AuthRepositoryTest {
 
         repo.logout()
 
-        verify(tokenRepo).clearSession()
-        verify(fcmRepo).unregisterToken()
+        coVerify { tokenRepo.clearSession() }
+        coVerify { fcmRepo.unregisterToken() }
     }
 
     @Test
