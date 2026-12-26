@@ -37,4 +37,4 @@ echo "Build signed AAB:"
 echo "  cd apps/android && ./gradlew :app:bundleProdRelease"
 echo
 echo "Export certificate for Play Console (App signing → upload key certificate):"
-echo "  keytool -export -rfc -keystore \"$KEYSTORE\" -alias \"$ALIAS\" -file \"$OUT_DIR/cq-upload_cert.pem\"
+echo "  keytool -export -rfc -keystore \"$KEYSTORE\" -alias \"$ALIAS\" -file \"$OUT_DIR/cq-upload_cert.pem\""
