@@ -45,3 +45,6 @@ certs/
 # Let's Encrypt HTTP-01 webroot (vps_ssl_manager)
 acme-webroot/
 .aider*
+
+# Local DB dumps (scripts/backup-db.sh)
+backups/
