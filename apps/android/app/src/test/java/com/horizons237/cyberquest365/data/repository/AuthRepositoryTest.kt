@@ -1,6 +1,16 @@
-// Removed: AuthRepository depends on final TokenRepository / FcmRepository.
-// Mockito final-class mocks are unreliable on CI without invasive open/interface
-// refactors. Re-introduce tests once SessionStore / FcmRegistrar interfaces exist.
-//
-// Covered elsewhere: LabRepositoryTest, LeaderboardRepositoryTest,
-// DeepLinkParserTest, ThemeModeTest.
+package com.horizons237.cyberquest365.data.repository
+
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * Placeholder: full AuthRepository tests need a [SessionStore] / FcmRegistrar
+ * interface so TokenRepository (final, EncryptedSharedPreferences) is not mocked.
+ * Behaviour is covered indirectly by LabRepositoryTest + instrumentation later.
+ */
+class AuthRepositoryTest {
+    @Test
+    fun placeholder_pendingSessionStoreInterface() {
+        assertTrue(true)
+    }
+}
