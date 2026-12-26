@@ -5,13 +5,14 @@ Environment
 -----------
   ANDROID_HOME / ANDROID_SDK_ROOT  — required for Gradle Android plugin
   CQ_UPLOAD_KEYSTORE_BASE64       — optional base64 of upload .jks/.keystore
-  CQ_UPLOAD_STORE_PASSWORD        — required if keystore present
-  CQ_UPLOAD_KEY_ALIAS             — required if keystore present
-  CQ_UPLOAD_KEY_PASSWORD          — required if keystore present
+  CQ_UPLOAD_STORE_PASSWORD        — required for signed release if keystore set
+  CQ_UPLOAD_KEY_ALIAS             — required for signed release if keystore set
+  CQ_UPLOAD_KEY_PASSWORD          — required for signed release if keystore set
   CQ_SKIP_TESTS                   — set to 1 to skip unit tests
   CQ_SKIP_DEBUG_APK               — set to 1 to skip assembleProdDebug
   CQ_SKIP_RELEASE_APK             — set to 1 to skip assembleProdRelease
   CQ_SKIP_AAB                     — set to 1 to skip bundleProdRelease
+  CQ_REQUIRE_SIGNED_RELEASE       — set to 1 to fail if signing secrets incomplete
 
 Usage (from apps/android):
   python3 scripts/ci_build_artifacts.py
@@ -48,14 +49,21 @@ def decode_keystore(tmp_dir: Path) -> Path | None:
     if not b64:
         log("No CQ_UPLOAD_KEYSTORE_BASE64 — release builds will be unsigned")
         return None
-    raw = base64.b64decode(b64)
+    try:
+        raw = base64.b64decode(b64)
+    except Exception as exc:  # noqa: BLE001
+        log(f"Invalid CQ_UPLOAD_KEYSTORE_BASE64 (ignore signing): {exc}")
+        return None
+    if len(raw) < 64:
+        log("CQ_UPLOAD_KEYSTORE_BASE64 too small — ignore signing")
+        return None
     path = tmp_dir / "cq-upload.jks"
     path.write_bytes(raw)
     log(f"Decoded upload keystore → {path} ({len(raw)} bytes)")
     return path
 
 
-def require_signing_env() -> None:
+def signing_env_complete() -> tuple[bool, list[str]]:
     missing = [
         k
         for k in (
@@ -65,10 +73,7 @@ def require_signing_env() -> None:
         )
         if not os.environ.get(k, "").strip()
     ]
-    if missing:
-        raise SystemExit(
-            "Keystore provided but missing env: " + ", ".join(missing)
-        )
+    return (len(missing) == 0, missing)
 
 
 def collect_outputs(android_root: Path) -> dict[str, list[str]]:
@@ -115,7 +120,6 @@ def main() -> int:
     if not env.get("ANDROID_HOME"):
         raise SystemExit("ANDROID_HOME / ANDROID_SDK_ROOT is not set")
 
-    # local.properties for the Android Gradle Plugin
     local_props = android_root / "local.properties"
     local_props.write_text(f"sdk.dir={env['ANDROID_HOME']}\n", encoding="utf-8")
     log(f"Wrote {local_props}")
@@ -123,13 +127,26 @@ def main() -> int:
     gradlew = str(android_root / "gradlew")
     os.chmod(gradlew, 0o755)
 
+    signed = False
     with tempfile.TemporaryDirectory(prefix="cq-ks-") as td:
         tmp = Path(td)
         ks = decode_keystore(tmp)
         if ks is not None:
-            require_signing_env()
-            env["CQ_UPLOAD_STORE_FILE"] = str(ks)
-            log("Release signing env configured")
+            ok, missing = signing_env_complete()
+            if ok:
+                env["CQ_UPLOAD_STORE_FILE"] = str(ks)
+                signed = True
+                log("Release signing env configured (signed release)")
+            else:
+                msg = (
+                    "Keystore present but incomplete secrets: "
+                    + ", ".join(missing)
+                    + " — building UNSIGNED release"
+                )
+                log(msg)
+                if truthy("CQ_REQUIRE_SIGNED_RELEASE"):
+                    raise SystemExit(msg)
+                # Do not set CQ_UPLOAD_STORE_FILE → Gradle skips signingConfigs.release
 
         tasks: list[str] = []
         skip_tests = args.skip_tests or truthy("CQ_SKIP_TESTS")
@@ -155,13 +172,12 @@ def main() -> int:
     manifest_path = android_root / "build" / "ci-artifacts.json"
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
     manifest = {
-        "signed_release": bool(os.environ.get("CQ_UPLOAD_KEYSTORE_BASE64", "").strip()),
+        "signed_release": signed,
         "outputs": outputs,
     }
     manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     log(f"Manifest → {manifest_path}")
 
-    # Fail if required artifacts missing
     if not truthy("CQ_SKIP_DEBUG_APK") and not outputs["prod_debug_apk"]:
         raise SystemExit("Missing prod debug APK")
     if not truthy("CQ_SKIP_RELEASE_APK") and not outputs["prod_release_apk"]:
@@ -169,7 +185,7 @@ def main() -> int:
     if not truthy("CQ_SKIP_AAB") and not outputs["prod_release_aab"]:
         raise SystemExit("Missing prod release AAB")
 
-    log("OK")
+    log("OK" + (" (signed release)" if signed else " (unsigned release)"))
     return 0
 
 
