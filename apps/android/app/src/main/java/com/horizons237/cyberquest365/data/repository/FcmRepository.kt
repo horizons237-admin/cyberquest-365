@@ -7,8 +7,8 @@ import com.horizons237.cyberquest365.data.model.FcmTokenRequest
 class FcmRepository(
     private val api: ApiService,
     private val tokenRepo: TokenRepository
-) {
-    suspend fun registerToken(token: String? = null) {
+) : FcmRegistrar {
+    override suspend fun registerToken(token: String?) {
         val fcmToken = token ?: tokenRepo.getFcmToken() ?: return
         if (!tokenRepo.isLoggedIn()) {
             Log.d(TAG, "Skip FCM register — not logged in")
@@ -26,12 +26,16 @@ class FcmRepository(
         }
     }
 
-    suspend fun unregisterToken() {
+    override suspend fun unregisterToken() {
         if (!tokenRepo.isLoggedIn()) return
-        try { api.unregisterFcmToken() } catch (e: Exception) {
+        try {
+            api.unregisterFcmToken()
+        } catch (e: Exception) {
             Log.w(TAG, "FCM unregister failed: ${e.message}")
         }
     }
 
-    companion object { private const val TAG = "CQ-FCM" }
+    companion object {
+        private const val TAG = "CQ-FCM"
+    }
 }

@@ -13,7 +13,7 @@ import kotlinx.coroutines.sync.withLock
 /**
  * Session / token storage backed by EncryptedSharedPreferences (AES-256 + MasterKey).
  */
-class TokenRepository(context: Context) {
+class TokenRepository(context: Context) : SessionStore {
 
     companion object {
         private const val PREFS_FILE = "cq_secure_prefs"
@@ -46,7 +46,7 @@ class TokenRepository(context: Context) {
     val username: Flow<String?> = _username.asStateFlow()
     val fcmToken: Flow<String?> = _fcmToken.asStateFlow()
 
-    suspend fun saveSession(accessToken: String, username: String, userId: String) {
+    override suspend fun saveSession(accessToken: String, username: String, userId: String) {
         mutex.withLock {
             prefs.edit()
                 .putString(KEY_ACCESS_TOKEN, accessToken)
@@ -79,7 +79,7 @@ class TokenRepository(context: Context) {
         }
     }
 
-    suspend fun clearSession() {
+    override suspend fun clearSession() {
         mutex.withLock {
             val fcm = prefs.getString(KEY_FCM_TOKEN, null)
             prefs.edit().clear().apply()
@@ -98,5 +98,5 @@ class TokenRepository(context: Context) {
 
     fun getUserIdSync(): String? = prefs.getString(KEY_USER_ID, null)
 
-    suspend fun isLoggedIn(): Boolean = !getAccessTokenSync().isNullOrBlank()
+    override suspend fun isLoggedIn(): Boolean = !getAccessTokenSync().isNullOrBlank()
 }

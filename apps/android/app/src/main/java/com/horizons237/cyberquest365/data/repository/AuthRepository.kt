@@ -6,8 +6,9 @@ import com.horizons237.cyberquest365.data.model.*
 
 class AuthRepository(
     private val api: ApiService,
-    private val tokenRepo: TokenRepository,
-    private val fcmRepo: FcmRepository? = null
+    private val session: SessionStore,
+    private val fcm: FcmRegistrar? = null,
+    private val clearCookies: () -> Unit = { NetworkModule.clearCookies() },
 ) {
     suspend fun login(email: String, password: String): Result<User> {
         return try {
@@ -17,8 +18,8 @@ class AuthRepository(
                 val token = body?.accessToken
                 val user = body?.user
                 if (token != null && user != null) {
-                    tokenRepo.saveSession(token, user.username, user.id)
-                    fcmRepo?.registerToken()
+                    session.saveSession(token, user.username, user.id)
+                    fcm?.registerToken()
                     Result.success(user)
                 } else {
                     Result.failure(Exception(body?.error ?: body?.message ?: "Login failed"))
@@ -39,8 +40,8 @@ class AuthRepository(
                 val token = body?.accessToken
                 val user = body?.user
                 if (token != null && user != null) {
-                    tokenRepo.saveSession(token, user.username, user.id)
-                    fcmRepo?.registerToken()
+                    session.saveSession(token, user.username, user.id)
+                    fcm?.registerToken()
                     Result.success(user)
                 } else {
                     Result.failure(Exception(body?.error ?: body?.message ?: "Register failed"))
@@ -54,15 +55,21 @@ class AuthRepository(
     }
 
     suspend fun logout() {
-        try { fcmRepo?.unregisterToken() } catch (_: Exception) {}
-        try { api.logout() } catch (_: Exception) {}
-        tokenRepo.clearSession()
-        NetworkModule.clearCookies()
+        try {
+            fcm?.unregisterToken()
+        } catch (_: Exception) {
+        }
+        try {
+            api.logout()
+        } catch (_: Exception) {
+        }
+        session.clearSession()
+        clearCookies()
     }
 
     suspend fun clearLocalSession() {
-        tokenRepo.clearSession()
-        NetworkModule.clearCookies()
+        session.clearSession()
+        clearCookies()
     }
 
     suspend fun me(): Result<MeResponse> {
