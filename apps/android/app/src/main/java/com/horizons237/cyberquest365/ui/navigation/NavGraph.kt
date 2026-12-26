@@ -38,6 +38,7 @@ import com.horizons237.cyberquest365.ui.screens.home.HomeScreen
 import com.horizons237.cyberquest365.ui.screens.lab.LabDetailScreen
 import com.horizons237.cyberquest365.ui.screens.leaderboard.LeaderboardScreen
 import com.horizons237.cyberquest365.ui.screens.profile.ProfileScreen
+import com.horizons237.cyberquest365.util.DeepLinkParser
 import kotlinx.coroutines.runBlocking
 
 sealed class Screen(val route: String) {
@@ -188,8 +189,8 @@ fun AppNavGraph(
 
 fun Intent.extractLabId(): String? {
     val data: Uri? = data
-    if (data != null && data.scheme == "cyberquest" && data.host == "lab") {
-        return data.pathSegments.firstOrNull()
+    if (data != null) {
+        DeepLinkParser.labIdFromUriString(data.toString())?.let { return it }
     }
-    return getStringExtra("labId")
+    return getStringExtra("labId")?.takeIf { it.matches(Regex("^[A-Za-z0-9._-]{1,64}$")) }
 }
