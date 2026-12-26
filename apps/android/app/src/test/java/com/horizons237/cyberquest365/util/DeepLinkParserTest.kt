@@ -29,6 +29,8 @@ class DeepLinkParserTest {
     @Test
     fun labId_rejectsUnsafePath() {
         assertNull(DeepLinkParser.labIdFromUriString("cyberquest://lab/../etc"))
+        assertNull(DeepLinkParser.labIdFromUriString("cyberquest://lab/.."))
         assertNull(DeepLinkParser.labIdFromUriString("cyberquest://lab/a b"))
+        assertNull(DeepLinkParser.labIdFromUriString("cyberquest://lab/.hidden"))
     }
 }
