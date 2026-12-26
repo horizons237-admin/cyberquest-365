@@ -150,8 +150,34 @@
     "google": "Mit Google fortfahren"
   },
   "calendar": {
-    "months": ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"],
-    "monthsFull": ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"],
+    "months": [
+      "Jan",
+      "Feb",
+      "Mär",
+      "Apr",
+      "Mai",
+      "Jun",
+      "Jul",
+      "Aug",
+      "Sep",
+      "Okt",
+      "Nov",
+      "Dez"
+    ],
+    "monthsFull": [
+      "Januar",
+      "Februar",
+      "März",
+      "April",
+      "Mai",
+      "Juni",
+      "Juli",
+      "August",
+      "September",
+      "Oktober",
+      "November",
+      "Dezember"
+    ],
     "locked": "Gesperrt",
     "unlocked": "Verfügbar",
     "completed": "Abgeschlossen",
@@ -319,7 +345,10 @@
     "issueHint": "Dein Prüfcode wird beim Ausstellen festgeschrieben.",
     "code": "Prüfcode",
     "copyVerify": "Prüflink kopieren",
-    "verifyLink": "Prüflink:"
+    "verifyLink": "Prüflink:",
+    "specimenHint": "Vorschau (Specimen) — Prüfcode und Download ab {{min}} Quests freigeschaltet.",
+    "specimenCode": "SPECIMEN-DEMO",
+    "openSpecimen": "Specimen ansehen"
   },
   "verify": {
     "validTitle": "Echtes Zertifikat",

@@ -150,8 +150,34 @@
     "google": "Continuer avec Google"
   },
   "calendar": {
-    "months": ["Jan", "Fév", "Mar", "Avr", "Mai", "Juin", "Juil", "Aoû", "Sep", "Oct", "Nov", "Déc"],
-    "monthsFull": ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"],
+    "months": [
+      "Jan",
+      "Fév",
+      "Mar",
+      "Avr",
+      "Mai",
+      "Juin",
+      "Juil",
+      "Aoû",
+      "Sep",
+      "Oct",
+      "Nov",
+      "Déc"
+    ],
+    "monthsFull": [
+      "Janvier",
+      "Février",
+      "Mars",
+      "Avril",
+      "Mai",
+      "Juin",
+      "Juillet",
+      "Août",
+      "Septembre",
+      "Octobre",
+      "Novembre",
+      "Décembre"
+    ],
     "locked": "Verrouillé",
     "unlocked": "Disponible",
     "completed": "Terminé",
@@ -319,7 +345,10 @@
     "issueHint": "Ton code de vérification est figé au moment de la génération.",
     "code": "Code de vérification",
     "copyVerify": "Copier le lien de vérification",
-    "verifyLink": "Lien de vérification :"
+    "verifyLink": "Lien de vérification :",
+    "specimenHint": "Aperçu (spécimen) — le code de vérification et le téléchargement sont disponibles après {{min}} quêtes.",
+    "specimenCode": "SPECIMEN-DEMO",
+    "openSpecimen": "Voir le spécimen"
   },
   "verify": {
     "validTitle": "Certificat authentique",
