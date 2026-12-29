@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { I18nProvider } from './context/I18nContext';
 import { Layout } from './components/Layout';
@@ -14,6 +14,7 @@ import { QuestPage } from './pages/QuestPage';
 import { VerifyPage } from './pages/VerifyPage';
 import { GoogleCallbackPage } from './pages/GoogleCallbackPage';
 import { AdminPage } from './pages/admin/AdminPage';
+import { NotFoundPage } from './pages/NotFoundPage';
 
 export default function App() {
   return (
@@ -34,7 +35,7 @@ export default function App() {
               <Route path="verify/:code" element={<VerifyPage />} />
               <Route path="auth/google" element={<GoogleCallbackPage />} />
               <Route path="admin" element={<AdminPage />} />
-              <Route path="*" element={<Navigate to="/" replace />} />
+              <Route path="*" element={<NotFoundPage />} />
             </Route>
           </Routes>
         </BrowserRouter>
