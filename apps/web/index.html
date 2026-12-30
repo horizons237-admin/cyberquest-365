@@ -19,25 +19,20 @@
       property="og:description"
       content="Une quête cybersécurité par jour — labs, XP, classements. Formation pratique FR/EN/DE."
     />
+    <meta property="og:image" content="https://cyberquest365.horizons237.info/og-card.svg" />
+    <meta property="og:image:alt" content="CyberQuest 365" />
     <meta property="og:locale" content="fr_FR" />
     <meta property="og:locale:alternate" content="en_US" />
     <meta property="og:locale:alternate" content="de_DE" />
-    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="CyberQuest 365" />
     <meta
       name="twitter:description"
       content="Quête cybersécurité quotidienne — labs pratiques et classements."
     />
-    <script>
-      (function () {
-        var t = null;
-        try { t = localStorage.getItem('cq-theme'); } catch (e) {}
-        if (t !== 'light' && t !== 'dark') {
-          t = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-        }
-        document.documentElement.setAttribute('data-theme', t);
-      })();
-    </script>
+    <meta name="twitter:image" content="https://cyberquest365.horizons237.info/og-card.svg" />
+    <!-- External boot: compatible with CSP script-src 'self' -->
+    <script src="/theme-boot.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
