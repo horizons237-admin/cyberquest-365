@@ -79,10 +79,12 @@ export function solutionAvailable(unlockAt: Date, now: Date, solved: boolean): b
 }
 
 export function pickLang(raw: unknown): Lang {
-  return raw === 'fr' ? 'fr' : raw === 'de' ? 'de' : 'en';
+  if (raw === 'fr') return 'fr';
+  if (raw === 'de') return 'de';
+  return 'en';
 }
 
-export const tr = (text: L10n, lang: Lang) => text[lang] ?? text.en;
+export const tr = (text: L10n, lang: Lang): string => text[lang] ?? text.en;
 
 export function esc(value: unknown): string {
   return String(value)

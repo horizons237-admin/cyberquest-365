@@ -1,7 +1,8 @@
 import type { Category } from '@prisma/client';
 
-export type Lang = 'en' | 'fr';
-export type L10n = Record<Lang, string>;
+export type Lang = 'en' | 'fr' | 'de';
+/** French + English required; German optional (falls back to English in `tr`). */
+export type L10n = { en: string; fr: string; de?: string };
 
 export interface VariantContent {
   title: L10n;
