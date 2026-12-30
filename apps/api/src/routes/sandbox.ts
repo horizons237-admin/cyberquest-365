@@ -21,6 +21,14 @@ const SANDBOX_CSP = [
   "frame-ancestors 'self'",
 ].join('; ');
 
+const EXPIRED_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Sandbox expired</title>
+<style>body{font-family:system-ui,sans-serif;margin:2rem;background:#0f172a;color:#e2e8f0;max-width:28rem}
+a{color:#34d399}</style></head><body>
+<h1 style="font-size:1.1rem;color:#fbbf24">Sandbox link expired</h1>
+<p>This training iframe link is no longer valid (time limit or server key rotated).</p>
+<p><strong>Fix:</strong> go back to the quest page and click <em>Reload sandbox</em> (or refresh the page) while logged in.</p>
+</body></html>`;
+
 const router = Router({ mergeParams: true });
 
 router.use(express.urlencoded({ extended: false, limit: '8kb' }));
@@ -36,18 +44,24 @@ router.use(async (req, res, next) => {
     });
 
     const access = verifySandboxToken(String(req.params.token ?? ''));
-    if (!access) return res.status(403).type('text/plain').send('Sandbox link expired — reopen the quest page.');
+    if (!access) {
+      return res.status(403).type('html').send(EXPIRED_HTML);
+    }
 
     const lab = await prisma.lab.findUnique({
       where: { id: access.labId },
       select: { challenge: true, variant: true },
     });
     const template = getTemplate(lab?.challenge);
-    if (!lab || !template || lab.variant === null) return res.status(404).type('text/plain').send('No sandbox for this quest.');
+    if (!lab || !template || lab.variant === null) {
+      return res.status(404).type('text/plain').send('No sandbox for this quest.');
+    }
 
     // Relative links inside the apps need the sandbox root to end with "/".
     const [pathname, search = ''] = req.originalUrl.split('?');
-    if (req.path === '/' && !pathname.endsWith('/')) return res.redirect(301, `${pathname}/${search ? `?${search}` : ''}`);
+    if (req.path === '/' && !pathname.endsWith('/')) {
+      return res.redirect(301, `${pathname}/${search ? `?${search}` : ''}`);
+    }
 
     const first = (v: unknown) => (Array.isArray(v) ? String(v[0] ?? '') : v === undefined ? undefined : String(v));
     const query: Record<string, string> = {};

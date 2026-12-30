@@ -4,7 +4,8 @@ import type { ChallengeCtx, Lang, L10n } from './types.js';
 
 export const HINT_PENALTY = 15;
 export const SAME_DAY_BONUS = 0.2;
-export const SANDBOX_TOKEN_TTL_MS = 6 * 60 * 60 * 1000;
+/** Sandbox iframe capability lifetime (aligned with same-day window). */
+export const SANDBOX_TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Challenges fall back to the JWT secret (domain-separated) when FLAG_SECRET is not configured. */
@@ -49,7 +50,11 @@ export function verifySandboxToken(token: string, now = Date.now()): { userId: s
   const [payload, sig] = token.split('.');
   if (!payload || !sig) return null;
   const expected = hmac('sandbox', payload).toString('base64url').slice(0, 32);
-  if (sig.length !== expected.length || !timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null;
+  try {
+    if (sig.length !== expected.length || !timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null;
+  } catch {
+    return null;
+  }
   const [userId, labId, exp] = Buffer.from(payload, 'base64url').toString().split('.');
   if (!userId || !labId || !(Number(exp) > now)) return null;
   return { userId, labId };
@@ -74,7 +79,7 @@ export function solutionAvailable(unlockAt: Date, now: Date, solved: boolean): b
 }
 
 export function pickLang(raw: unknown): Lang {
-  return raw === 'fr' ? 'fr' : 'en';
+  return raw === 'fr' ? 'fr' : raw === 'de' ? 'de' : 'en';
 }
 
 export const tr = (text: L10n, lang: Lang) => text[lang] ?? text.en;

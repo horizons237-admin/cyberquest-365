@@ -57,6 +57,7 @@ export function QuestPage() {
   const [feedback, setFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
   const [frameKey, setFrameKey] = useState(0);
   const [flagFromSandbox, setFlagFromSandbox] = useState(false);
+  const [sandboxRefreshing, setSandboxRefreshing] = useState(false);
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -71,6 +72,25 @@ export function QuestPage() {
   useEffect(() => {
     void load();
   }, [load, user?.id]);
+
+  /** New signed sandbox URL (token TTL is server-side); required after expiry. */
+  const refreshSandbox = useCallback(async () => {
+    if (!id) return;
+    setSandboxRefreshing(true);
+    try {
+      const next = (await api.fetchLab(id, locale)).lab;
+      setLab(next);
+      setFrameKey((k) => k + 1);
+      setLoadError(null);
+    } catch (error) {
+      setFeedback({
+        kind: 'err',
+        text: t(apiErrorKey(error) ?? 'error.internal'),
+      });
+    } finally {
+      setSandboxRefreshing(false);
+    }
+  }, [id, locale, t]);
 
   useEffect(() => {
     function onMessage(ev: MessageEvent) {
@@ -206,10 +226,12 @@ export function QuestPage() {
                 <div className="flex gap-2">
                   <button
                     type="button"
-                    onClick={() => setFrameKey((k) => k + 1)}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 px-3 py-1.5 text-sm text-slate-200 hover:border-slate-600"
+                    onClick={() => void refreshSandbox()}
+                    disabled={sandboxRefreshing}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 px-3 py-1.5 text-sm text-slate-200 hover:border-slate-600 disabled:opacity-50"
                   >
-                    <RotateCw className="h-4 w-4" /> {t('quest.reloadSandbox')}
+                    <RotateCw className={`h-4 w-4 ${sandboxRefreshing ? 'animate-spin' : ''}`} />{' '}
+                    {t('quest.reloadSandbox')}
                   </button>
                   <a
                     href={ch.sandboxUrl}
